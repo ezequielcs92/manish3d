@@ -19,6 +19,13 @@ export type PrintQuoteInput = {
   tariff?: TariffSettings | null;
 };
 
+export type PriceOption = {
+  id: "costo" | "economico" | "recomendado" | "premium";
+  label: string;
+  hint: string;
+  price: number;
+};
+
 export type PrintQuote = {
   result: CalculationResult;
   /** Costo interno que se guarda en el producto (sin mano de obra, igual que el margen de la calculadora). */
@@ -26,7 +33,12 @@ export type PrintQuote = {
   /** Precio recomendado de la calculadora, redondeado hacia arriba a la centena. */
   price: number;
   materialPricePerKg: number;
+  /** Alternativas para elegir, de menor a mayor. */
+  options: PriceOption[];
 };
+
+/** Redondeado a la centena para que el catálogo no muestre precios como $13.427. */
+const centena = (value: number) => Math.ceil(value / 100) * 100;
 
 /** Traduce el tipo de filamento de MakerWorld a los materiales de la calculadora. */
 export function materialFromFilament(type: string | null | undefined) {
@@ -51,26 +63,31 @@ export function quotePrint(input: PrintQuoteInput): PrintQuote {
   const segundos = Math.max(0, input.seconds);
   const materialPricePerKg = input.materialPricePerKg ?? base.materialPricePerKg;
 
-  const result = calculate(
-    {
-      ...base,
-      machineId: machine.id,
-      material,
-      failRatePercent: materials[material].risk,
-      materialPricePerKg,
-      gramsTotal: Math.max(0, input.grams),
-      printTimeHours: Math.floor(segundos / 3600),
-      printTimeMinutes: (segundos % 3600) / 60,
-      minOrderPrice: Number((region.defaultLaborCost * 0.5).toFixed(2)),
-    },
-    machine,
-  );
+  const state = {
+    ...base,
+    machineId: machine.id,
+    material,
+    failRatePercent: materials[material].risk,
+    materialPricePerKg,
+    gramsTotal: Math.max(0, input.grams),
+    printTimeHours: Math.floor(segundos / 3600),
+    printTimeMinutes: (segundos % 3600) / 60,
+    minOrderPrice: Number((region.defaultLaborCost * 0.5).toFixed(2)),
+  };
+  const result = calculate(state, machine);
+  // El modo costo de la calculadora: costo interno más mano de obra, por dos.
+  const costMode = calculate({ ...state, mode: "cost" }, machine);
 
   return {
     result,
     cost: Math.round(result.breakdown.totalInternalCost),
-    // Redondeado a la centena para que el catálogo no muestre precios como $13.427.
-    price: Math.ceil(result.recommendedPrice / 100) * 100,
+    price: centena(result.recommendedPrice),
     materialPricePerKg,
+    options: [
+      { id: "costo" as const, label: "Costo × 2", hint: "Costo y mano de obra, por dos", price: centena(costMode.recommendedPrice) },
+      { id: "economico" as const, label: "Económico", hint: "15% menos que el recomendado", price: centena(result.economyPrice) },
+      { id: "recomendado" as const, label: "Recomendado", hint: "Precio de servicio de la calculadora", price: centena(result.recommendedPrice) },
+      { id: "premium" as const, label: "Premium", hint: "30% más que el recomendado", price: centena(result.premiumPrice) },
+    ].sort((a, b) => a.price - b.price),
   };
 }

@@ -338,9 +338,31 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
           </dl>
 
           <div className="mt-5 rounded-xl bg-[#faf8fc] p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a62ab]">Precio sugerido</p>
-            <p className="text-3xl font-black text-[#441a66]">{money(cotizacion.price)}</p>
-            <label htmlFor="mw-precio" className={`${etiqueta} mt-3`}>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a62ab]">Opciones de precio</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {cotizacion.options.map((opcion) => {
+                const elegida = opcion.price === precioFinal;
+                const margenOpcion = opcion.price > 0 ? Math.round(((opcion.price - cotizacion.cost) / opcion.price) * 100) : 0;
+                return (
+                  <button
+                    key={opcion.id}
+                    type="button"
+                    title={opcion.hint}
+                    onClick={() => setPrecioManual(opcion.id === "recomendado" ? "" : String(opcion.price))}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                      elegida
+                        ? "border-[#6f2fa3] bg-white shadow-[0_6px_20px_rgba(111,47,163,0.15)]"
+                        : "border-[#441a66]/10 bg-white/60 hover:border-[#8a62ab]"
+                    }`}
+                  >
+                    <span className="block text-xs font-bold text-[#8a62ab]">{opcion.label}</span>
+                    <span className="block text-lg font-black text-[#441a66]">{money(opcion.price)}</span>
+                    <span className="block text-xs text-[#6b6472]">Margen {margenOpcion}%</span>
+                  </button>
+                );
+              })}
+            </div>
+            <label htmlFor="mw-precio" className={`${etiqueta} mt-4`}>
               Precio de venta
             </label>
             <input
