@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { width: 280px; margin: 0; padding: 16px; font: 14px/1.4 system-ui, sans-serif; color: #10091b; }
+      h1 { margin: 0 0 4px; font-size: 15px; color: #441a66; }
+      p { margin: 0 0 12px; color: #6b6472; font-size: 12px; }
+      label { display: flex; gap: 8px; align-items: center; margin: 6px 0; cursor: pointer; }
+      input[type="url"] { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px 8px; border: 1px solid #d8cfe0; border-radius: 8px; }
+      small { display: block; margin-top: 10px; color: #6f2fa3; min-height: 1em; }
+    </style>
+  </head>
+  <body>
+    <h1>Manish 3D · MakerWorld</h1>
+    <p>Abrí un modelo en makerworld.com y tocá el botón violeta. Acá elegís a qué panel se manda.</p>
+    <label><input type="radio" name="destino" value="https://www.manish3d.com" /> Producción (manish3d.com)</label>
+    <label><input type="radio" name="destino" value="http://localhost:3000" /> Local (localhost:3000)</label>
+    <label><input type="radio" name="destino" value="otro" /> Otro</label>
+    <input type="url" id="otro" placeholder="http://localhost:3001" hidden />
+    <small id="estado"></small>
+    <script src="popup.js"></script>
+  </body>
+</html>

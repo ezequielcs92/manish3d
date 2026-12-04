@@ -29,12 +29,20 @@ export default async function ProductosPage({
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#8a62ab]">Catálogo</p>
           <h1 className="mt-1 text-4xl font-black tracking-tight text-[#10091b]">Productos</h1>
         </div>
-        <Link
-          href="/admin/productos/nuevo"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6f2fa3] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_30px_rgba(111,47,163,0.3)] transition hover:bg-[#8544b5]"
-        >
-          <IconPlus className="size-4" /> Agregar producto
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link
+            href="/admin/productos/importar"
+            className="inline-flex items-center justify-center rounded-xl border border-[#441a66]/15 bg-white px-5 py-3 text-sm font-bold text-[#441a66] transition hover:border-[#6f2fa3] hover:text-[#6f2fa3]"
+          >
+            Importar de MakerWorld
+          </Link>
+          <Link
+            href="/admin/productos/nuevo"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6f2fa3] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_30px_rgba(111,47,163,0.3)] transition hover:bg-[#8544b5]"
+          >
+            <IconPlus className="size-4" /> Agregar producto
+          </Link>
+        </div>
       </header>
 
       {guardado ? (
