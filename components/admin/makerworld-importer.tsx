@@ -8,7 +8,6 @@ import { materialFromFilament, quotePrint } from "@/lib/calculadora/quote";
 import { money } from "@/lib/format";
 import {
   formatDuration,
-  licenseVerdict,
   MW_MESSAGE_SOURCE,
   MW_PAGE_SOURCE,
   parseMakerWorldImport,
@@ -95,7 +94,7 @@ export function MakerWorldImporter({ tariff }: { tariff: TariffSettings }) {
           <ol className="list-decimal space-y-1 pl-5">
             <li>Abrí el modelo en makerworld.com.</li>
             <li>Tocá el botón violeta “Importar a Manish 3D” abajo a la derecha.</li>
-            <li>Elegí el perfil y tocá “Abrir en el panel”.</li>
+            <li>Se abre esta pantalla con los perfiles de impresión para elegir.</li>
           </ol>
           <p>
             Si no ves el botón, la extensión no está instalada: está en la carpeta <code>extension/makerworld</code> del
@@ -137,8 +136,6 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
   const precioFinal = Number(precioManual) > 0 ? Number(precioManual) : cotizacion.price;
   const margen = precioFinal - cotizacion.cost;
 
-  const licencia = licenseVerdict(data.license);
-
   async function cargarEnFormulario() {
     setCargando(true);
     setErrorCarga(null);
@@ -151,14 +148,9 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
         urls.push(await uploadProductImage(archivo, carpeta));
       }
 
-      const atribucion =
-        licencia.ok && data.creator
-          ? `Diseño original de ${data.creator}, publicado en MakerWorld bajo licencia ${data.license}.`
-          : "";
-
       setDraft({
         name: data.title,
-        description: atribucion,
+        description: "",
         price: precioFinal,
         cost: cotizacion.cost,
         weight_grams: Math.round(perfil.grams),
@@ -202,13 +194,6 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
               </p>
             </div>
           </div>
-          <p
-            className={`mt-4 rounded-xl px-4 py-3 text-sm font-semibold ${
-              licencia.ok ? "bg-emerald-50 text-emerald-800" : "border border-amber-200 bg-amber-50 text-amber-800"
-            }`}
-          >
-            {licencia.text}
-          </p>
         </section>
 
         <section className={tarjeta}>

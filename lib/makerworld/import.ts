@@ -107,28 +107,6 @@ export function parseMakerWorldImport(raw: unknown): MakerWorldImport | null {
   };
 }
 
-/**
- * Lectura conservadora de la licencia: solo se da por permitida la venta cuando
- * la licencia lo dice claramente. Ante la duda, se avisa.
- */
-export function licenseVerdict(license: string | null): { ok: boolean; text: string } {
-  if (!license) return { ok: false, text: "MakerWorld no informa la licencia: revisala en la página del modelo antes de vender." };
-  const valor = license.toUpperCase();
-  if (valor.includes("NC") || valor.includes("NON-COMMERCIAL") || valor.includes("NONCOMMERCIAL")) {
-    return { ok: false, text: `Licencia ${license}: no permite vender impresiones.` };
-  }
-  if (valor.includes("STANDARD DIGITAL FILE")) {
-    return {
-      ok: false,
-      text: `Licencia ${license}: por defecto no permite vender impresiones sin permiso del autor. Revisá si el modelo ofrece licencia comercial.`,
-    };
-  }
-  if (valor.startsWith("CC")) {
-    return { ok: true, text: `Licencia ${license}: permite uso comercial, citando al autor.` };
-  }
-  return { ok: false, text: `Licencia ${license}: revisá las condiciones antes de vender.` };
-}
-
 export function formatDuration(seconds: number) {
   const totalMin = Math.round(seconds / 60);
   const h = Math.floor(totalMin / 60);

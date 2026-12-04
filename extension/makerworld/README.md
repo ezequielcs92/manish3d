@@ -2,7 +2,7 @@
 
 Extensión de Chrome (Edge y Brave también sirven) que agrega un botón **Importar a
 Manish 3D** en las páginas de modelo de makerworld.com. Lee el título, los perfiles
-de impresión (tiempo y gramos), la licencia y las fotos, y abre
+de impresión (tiempo y gramos) y las fotos, y abre
 `/admin/productos/importar` en el panel con todo cargado. Ahí se elige el perfil,
 se ve el costo y el precio (mismo modelo que la calculadora) y se guarda como
 producto oculto.
