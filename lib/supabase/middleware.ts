@@ -11,7 +11,11 @@ function canAccessAdminPath(role: string, pathname: string) {
     return role === "admin_operativo";
   }
 
-  if (pathname.startsWith("/admin/productos") || pathname.startsWith("/admin/produccion")) {
+  if (
+    pathname.startsWith("/admin/productos") ||
+    pathname.startsWith("/admin/produccion") ||
+    pathname.startsWith("/admin/mayoristas")
+  ) {
     return role === "admin_operativo";
   }
 

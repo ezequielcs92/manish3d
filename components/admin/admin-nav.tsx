@@ -9,6 +9,7 @@ import {
   IconCalculator,
   IconDashboard,
   IconPrinter,
+  IconStore,
   IconUndo,
   IconUsers,
   IconWallet,
@@ -39,6 +40,7 @@ const sections: { title: string; items: NavItem[] }[] = [
     title: "Gestión",
     items: [
       { label: "Finanzas", href: "/admin/finanzas", roles: GESTION, Icon: IconWallet },
+      { label: "Mayoristas", href: "/admin/mayoristas", roles: GESTION, Icon: IconStore },
       { label: "Calculadora", href: "/admin/calculadora", roles: ALL, Icon: IconCalculator },
       { label: "Arrepentimientos", href: "/admin/solicitudes", roles: ALL, Icon: IconUndo },
     ],

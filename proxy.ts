@@ -1,7 +1,30 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
+// El catálogo mayorista vive en juegos.manish3d.com (en local, juegos.localhost).
+const WHOLESALE_PATH = "/mayoristas";
+
+function isWholesaleHost(host: string | null) {
+  return Boolean(host?.startsWith("juegos."));
+}
+
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  if (isWholesaleHost(request.headers.get("host"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname === "/" ? WHOLESALE_PATH : `${WHOLESALE_PATH}${pathname}`;
+    const response = NextResponse.rewrite(url);
+    // Se comparte solo por link: que ningún buscador lo indexe.
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  }
+
+  // Desde el dominio principal el catálogo mayorista no existe.
+  if (pathname === WHOLESALE_PATH || pathname.startsWith(`${WHOLESALE_PATH}/`)) {
+    return NextResponse.rewrite(new URL("/_no-existe", request.url));
+  }
+
   return updateSession(request);
 }
 

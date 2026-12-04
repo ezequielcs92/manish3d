@@ -1,4 +1,4 @@
-export const productLineSlugs = ["calma", "lectura", "juegos", "escena", "hogar", "coleccion", "servicio"] as const;
+export const productLineSlugs = ["calma", "lectura", "juegos", "escena", "hogar", "coleccion", "navidad", "servicio"] as const;
 
 export type ProductLine = (typeof productLineSlugs)[number];
 
@@ -96,6 +96,19 @@ export const productLines = [
       gradient: "from-[#2f4f8a] to-[#10192e]",
     },
     cardGradient: "from-[#2b4679] to-[#0f1727] text-white",
+  },
+  {
+    slug: "navidad",
+    nav: "Navidad",
+    label: "Línea Navideña",
+    badge: "Línea Navideña",
+    detail: "Línea Navideña",
+    home: {
+      name: "Línea Navideña",
+      text: "Adornos, decoración y regalos impresos en 3D para las fiestas.",
+      gradient: "from-[#9b2335] to-[#2b0b12]",
+    },
+    cardGradient: "from-[#8a1f30] to-[#260a10] text-white",
   },
   {
     slug: "servicio",
