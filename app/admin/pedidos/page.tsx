@@ -16,7 +16,10 @@ export default async function PedidosPage() {
   const supabase = await createClient();
   const { data: orders } = await supabase
     .from("orders")
-    .select("id, client_name, client_phone, channel, status, total, payment_status, created_at")
+    // Los links de archivo vienen de product_sources, que solo puede leer el equipo.
+    .select(
+      "id, client_name, client_phone, channel, status, total, payment_status, created_at, order_items(id, quantity, products(name, product_sources(source_url)))",
+    )
     .order("created_at", { ascending: false })
     .limit(50);
 
@@ -40,6 +43,28 @@ export default async function PedidosPage() {
                     <span className="font-mono text-sm font-semibold tabular-nums">{money(Number(order.total))}</span>
                   </div>
                 </div>
+                {order.order_items?.length ? (
+                  <ul className="mt-3 space-y-1 text-sm">
+                    {order.order_items.map((item) => {
+                      const producto = Array.isArray(item.products) ? item.products[0] : item.products;
+                      // Relación uno a uno: según cómo la infiera PostgREST llega como objeto o como lista.
+                      const origen = producto?.product_sources as { source_url: string } | { source_url: string }[] | null | undefined;
+                      const link = Array.isArray(origen) ? origen[0]?.source_url : origen?.source_url;
+                      return (
+                        <li key={item.id} className="flex flex-wrap items-center gap-x-3 text-[#545454]">
+                          <span>
+                            {item.quantity} × {producto?.name ?? "Producto eliminado"}
+                          </span>
+                          {link ? (
+                            <a href={link} target="_blank" rel="noreferrer noopener" className="font-bold text-[#6f2fa3] hover:underline">
+                              Descargar archivo →
+                            </a>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
                 <form action={updateOrderStatus} className="mt-4 flex gap-2">
                   <input type="hidden" name="id" value={order.id} />
                   <select name="status" defaultValue={order.status} className="min-w-0 flex-1 rounded-2xl border border-[#441a66]/10 bg-[#f5f2f8] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#8a62ab]">

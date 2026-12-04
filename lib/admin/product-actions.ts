@@ -64,6 +64,11 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   }
   if (stock !== null && !Number.isInteger(stock)) return { error: "El stock tiene que ser un número entero." };
 
+  const sourceUrl = texto(formData, "source_url");
+  if (sourceUrl && !/^https?:\/\/\S+$/.test(sourceUrl)) {
+    return { error: "El link del archivo tiene que empezar con https:// (por ejemplo, el de MakerWorld)." };
+  }
+
   let images: string[] = [];
   try {
     const parsed = JSON.parse(texto(formData, "images") || "[]");
@@ -97,12 +102,12 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     fotosAnteriores = actual?.images ?? [];
   }
 
-  const { error } = id
-    ? await supabase.from("products").update(datos).eq("id", id)
-    : await supabase.from("products").insert(datos);
+  const { data: guardado, error } = id
+    ? await supabase.from("products").update(datos).eq("id", id).select("id").single()
+    : await supabase.from("products").insert(datos).select("id").single();
 
-  if (error) {
-    if (error.code === "23505") return { error: `Ya existe un producto con la URL “${slug}”. Cambiá el nombre o la URL.` };
+  if (error || !guardado) {
+    if (error?.code === "23505") return { error: `Ya existe un producto con la URL “${slug}”. Cambiá el nombre o la URL.` };
     return { error: "No se pudo guardar el producto. Probá de nuevo." };
   }
 
@@ -116,7 +121,47 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 
   revalidarCatalogo();
   revalidatePath(`/producto/${slug}`);
+
+  // El producto ya quedó guardado: si falla el link, se avisa en su página en
+  // vez de volver al formulario (reenviarlo duplicaría un alta nueva).
+  const origenOk = await guardarOrigen(supabase, guardado.id, sourceUrl, formData, !id);
+  if (!origenOk) redirect(`/admin/productos/${guardado.id}?origen=error`);
+
   redirect(`/admin/productos?guardado=${encodeURIComponent(name)}`);
+}
+
+/**
+ * Link al archivo de impresión (MakerWorld u otro), en product_sources: es un
+ * dato interno y products se lee sin sesión desde la tienda.
+ */
+async function guardarOrigen(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  productId: string,
+  sourceUrl: string,
+  formData: FormData,
+  esNuevo: boolean,
+) {
+  if (!sourceUrl) {
+    if (esNuevo) return true;
+    const { error } = await supabase.from("product_sources").delete().eq("product_id", productId);
+    return !error;
+  }
+
+  const fila: Record<string, unknown> = { product_id: productId, source_url: sourceUrl };
+  // Los datos del perfil solo llegan desde el importador; al editar a mano el
+  // link se conservan los que ya estaban.
+  const perfil = Number(texto(formData, "source_profile_id"));
+  if (Number.isFinite(perfil) && perfil > 0) {
+    const segundos = Number(texto(formData, "source_print_seconds"));
+    const gramos = Number(texto(formData, "source_print_grams"));
+    fila.profile_id = perfil;
+    fila.profile_title = texto(formData, "source_profile_title").slice(0, 300) || null;
+    fila.print_seconds = Number.isFinite(segundos) && segundos >= 0 ? Math.round(segundos) : null;
+    fila.print_grams = Number.isFinite(gramos) && gramos >= 0 ? gramos : null;
+  }
+
+  const { error } = await supabase.from("product_sources").upsert(fila, { onConflict: "product_id" });
+  return !error;
 }
 
 export type BulkAction = "activar" | "ocultar" | "consultar" | "precio" | "stock";

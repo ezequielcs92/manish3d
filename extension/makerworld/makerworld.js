@@ -59,12 +59,28 @@
     return [...new Set(fotos)].slice(0, FOTOS_MAX);
   }
 
+  // El CDN de MakerWorld suele mandar las fotos como application/octet-stream,
+  // así que el formato se reconoce por los primeros bytes del archivo.
+  async function tipoDeImagen(blob) {
+    const b = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+    if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "image/gif";
+    if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) {
+      return "image/webp";
+    }
+    return null;
+  }
+
   async function descargarFoto(url) {
     try {
       const respuesta = await fetch(url, { credentials: "omit" });
       if (!respuesta.ok) return null;
-      const blob = await respuesta.blob();
-      if (!/^image\/(jpeg|png|webp|gif)$/.test(blob.type) || blob.size > FOTO_PESO_MAX) return null;
+      const original = await respuesta.blob();
+      if (original.size > FOTO_PESO_MAX) return null;
+      const tipo = await tipoDeImagen(original);
+      if (!tipo) return null;
+      const blob = new Blob([original], { type: tipo });
       const dataUrl = await new Promise((resolve, reject) => {
         const lector = new FileReader();
         lector.onload = () => resolve(lector.result);

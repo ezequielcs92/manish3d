@@ -13,7 +13,7 @@ import {
   parseMakerWorldImport,
   type MakerWorldImport,
 } from "@/lib/makerworld/import";
-import { ProductForm, type ProductDraft } from "./product-form";
+import { ProductForm, type ProductDraft, type ProductSource } from "./product-form";
 
 const campo =
   "w-full rounded-xl border border-[#441a66]/15 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#8a62ab] focus:ring-2 focus:ring-[#8a62ab]/25";
@@ -119,6 +119,7 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
   const [cargando, setCargando] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProductDraft | null>(null);
+  const [source, setSource] = useState<ProductSource | null>(null);
 
   const cotizacion = useMemo(
     () =>
@@ -148,6 +149,14 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
         urls.push(await uploadProductImage(archivo, carpeta));
       }
 
+      setSource({
+        // Con el perfil en el hash, MakerWorld abre directo el perfil con el que se calculó el precio.
+        source_url: `${data.url}#profileId-${perfil.id}`,
+        profile_id: perfil.id,
+        profile_title: perfil.title,
+        print_seconds: Math.round(perfil.seconds),
+        print_grams: perfil.grams,
+      });
       setDraft({
         name: data.title,
         description: "",
@@ -172,7 +181,7 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
           Datos de <strong>{data.title}</strong> cargados. Elegí la línea, revisá nombre y descripción, y guardá: queda
           oculto en la tienda hasta que marques “Visible”.
         </p>
-        <ProductForm draft={draft} />
+        <ProductForm draft={draft} source={source} />
       </div>
     );
   }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveProduct, type ProductFormState } from "@/lib/admin/product-actions";
 import { slugify } from "@/lib/admin/slug";
+import { formatDuration } from "@/lib/makerworld/import";
 import { productLines } from "@/lib/store/lines";
 import { PhotoGallery } from "./photo-gallery";
 
@@ -29,11 +30,28 @@ const tarjeta = "rounded-2xl border border-[#441a66]/8 bg-white p-6 shadow-[0_10
 
 export type ProductDraft = Partial<Omit<AdminProduct, "id">>;
 
+/** Link interno al archivo de impresión (tabla product_sources). */
+export type ProductSource = {
+  source_url: string;
+  profile_id?: number | null;
+  profile_title?: string | null;
+  print_seconds?: number | null;
+  print_grams?: number | null;
+};
+
 /**
  * `product` edita uno existente. `draft` precarga un alta nueva (por ejemplo, lo
  * que llega del importador de MakerWorld) sin convertirla en edición.
  */
-export function ProductForm({ product, draft }: { product?: AdminProduct; draft?: ProductDraft }) {
+export function ProductForm({
+  product,
+  draft,
+  source,
+}: {
+  product?: AdminProduct;
+  draft?: ProductDraft;
+  source?: ProductSource | null;
+}) {
   const [state, formAction, guardando] = useActionState<ProductFormState, FormData>(saveProduct, {});
   const base: ProductDraft | undefined = product ?? draft;
 
@@ -202,6 +220,45 @@ export function ProductForm({ product, draft }: { product?: AdminProduct; draft?
                 />
               </div>
             </div>
+          </section>
+
+          <section className={tarjeta}>
+            <h2 className="text-lg font-black">Archivo para imprimir</h2>
+            <p className="mt-1 text-xs text-[#8b8490]">Solo lo ve el equipo: no aparece en la tienda.</p>
+            <label htmlFor="source_url" className={`${etiqueta} mt-4`}>
+              Link del modelo
+            </label>
+            <input
+              id="source_url"
+              name="source_url"
+              type="url"
+              defaultValue={source?.source_url ?? ""}
+              placeholder="https://makerworld.com/es/models/…"
+              className={campo}
+            />
+            {source?.profile_id ? (
+              <>
+                <input type="hidden" name="source_profile_id" value={source.profile_id} />
+                <input type="hidden" name="source_profile_title" value={source.profile_title ?? ""} />
+                <input type="hidden" name="source_print_seconds" value={source.print_seconds ?? ""} />
+                <input type="hidden" name="source_print_grams" value={source.print_grams ?? ""} />
+                <p className="mt-2 text-xs text-[#6b6472]">
+                  Perfil: <strong>{source.profile_title}</strong>
+                  {source.print_seconds ? ` · ${formatDuration(source.print_seconds)}` : ""}
+                  {source.print_grams ? ` · ${Math.round(source.print_grams)} g` : ""}
+                </p>
+              </>
+            ) : null}
+            {source?.source_url ? (
+              <a
+                href={source.source_url}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="mt-3 inline-block text-sm font-bold text-[#6f2fa3] hover:underline"
+              >
+                Abrir para descargar el archivo →
+              </a>
+            ) : null}
           </section>
         </div>
 

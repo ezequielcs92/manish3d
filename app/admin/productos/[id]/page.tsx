@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProductForm, type AdminProduct } from "@/components/admin/product-form";
+import { ProductForm, type AdminProduct, type ProductSource } from "@/components/admin/product-form";
 import { createClient } from "@/lib/supabase/server";
 
-export default async function EditarProductoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditarProductoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ origen?: string }>;
+}) {
   const { id } = await params;
+  const { origen } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase
     .from("products")
@@ -13,6 +20,15 @@ export default async function EditarProductoPage({ params }: { params: Promise<{
     .maybeSingle();
 
   if (!data) notFound();
+
+  const { data: origenData } = await supabase
+    .from("product_sources")
+    .select("source_url, profile_id, profile_title, print_seconds, print_grams")
+    .eq("product_id", id)
+    .maybeSingle();
+  const source: ProductSource | null = origenData
+    ? { ...origenData, print_grams: origenData.print_grams === null ? null : Number(origenData.print_grams) }
+    : null;
 
   const product: AdminProduct = {
     ...data,
@@ -35,7 +51,12 @@ export default async function EditarProductoPage({ params }: { params: Promise<{
           </Link>
         ) : null}
       </header>
-      <ProductForm product={product} />
+      {origen === "error" ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+          El producto se guardó, pero no el link del archivo. Revisalo abajo y guardá de nuevo.
+        </p>
+      ) : null}
+      <ProductForm product={product} source={source} />
     </div>
   );
 }
