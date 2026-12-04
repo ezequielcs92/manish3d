@@ -13,7 +13,7 @@ export default async function ImportarProductoPage() {
         </Link>
         <h1 className="mt-2 text-4xl font-black tracking-tight text-[#10091b]">Importar desde MakerWorld</h1>
         <p className="mt-1 text-sm text-[#6b6472]">
-          Elegí el perfil de impresión, revisá el precio y se carga como producto oculto para que lo publiques cuando quieras.
+          Elegí el perfil de impresión, revisá el precio y se carga como producto visible en la tienda.
         </p>
       </header>
       <MakerWorldImporter tariff={{ electricityCostPerKwh: settings.electricityCostPerKwh, note: settings.note }} />

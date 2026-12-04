@@ -5,7 +5,7 @@ Manish 3D** en las páginas de modelo de makerworld.com. Lee el título, los per
 de impresión (tiempo y gramos) y las fotos, y abre
 `/admin/productos/importar` en el panel con todo cargado. Ahí se elige el perfil,
 se ve el costo y el precio (mismo modelo que la calculadora) y se guarda como
-producto oculto.
+producto visible (se puede desmarcar antes de guardar).
 
 ## Instalar (una sola vez)
 

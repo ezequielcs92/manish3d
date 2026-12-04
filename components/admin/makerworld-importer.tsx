@@ -164,8 +164,8 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
         cost: cotizacion.cost,
         weight_grams: Math.round(perfil.grams),
         images: urls,
-        // Entra oculto: se publica a mano después de revisarlo.
-        active: false,
+        // Como toda alta nueva, entra visible; se puede desmarcar antes de guardar.
+        active: true,
       });
     } catch (e) {
       setErrorCarga(e instanceof Error ? e.message : "No se pudieron subir las fotos.");
@@ -178,8 +178,8 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
     return (
       <div className="space-y-4">
         <p className="rounded-xl bg-[#f1ebf6] px-4 py-3 text-sm text-[#6f2fa3]">
-          Datos de <strong>{data.title}</strong> cargados. Elegí la línea, revisá nombre y descripción, y guardá: queda
-          oculto en la tienda hasta que marques “Visible”.
+          Datos de <strong>{data.title}</strong> cargados. Elegí la línea, revisá nombre y descripción, y guardá: se
+          publica en la tienda al guardar. Si todavía no querés mostrarlo, desmarcá “Visible en la tienda”.
         </p>
         <ProductForm draft={draft} source={source} />
       </div>
