@@ -19,6 +19,10 @@ import { whatsappNumber } from "@/lib/store/contact";
 
 type Saved = { quantities: Record<string, number>; notes: string };
 
+function normalizar(texto: string) {
+  return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+}
+
 function leerGuardado(): Partial<Saved> {
   try {
     return JSON.parse(window.localStorage.getItem(ORDER_STORAGE_KEY) ?? "{}");
@@ -44,6 +48,7 @@ export function OrderBuilder({
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const [enviado, setEnviado] = useState<number | null>(null);
   const [category, setCategory] = useState("todas");
+  const [busqueda, setBusqueda] = useState("");
   const [cargado, setCargado] = useState(false);
 
   // El pedido en curso se recupera si la tienda vuelve a entrar más tarde.
@@ -84,7 +89,14 @@ export function OrderBuilder({
   const puedeEnviar = items.length > 0 && falta === 0 && aprobada && !enviando;
 
   const categoriasConProductos = wholesaleCategories.filter((item) => products.some((product) => product.category === item.slug));
-  const visibles = category === "todas" ? products : products.filter((product) => product.category === category);
+  // Cada palabra tiene que aparecer en el nombre o la descripción, sin importar tildes ni mayúsculas.
+  const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  const visibles = products.filter((product) => {
+    if (category !== "todas" && product.category !== category) return false;
+    if (!palabras.length) return true;
+    const texto = normalizar(`${product.name} ${product.description ?? ""}`);
+    return palabras.every((palabra) => texto.includes(palabra));
+  });
 
   function setQuantity(product: WholesaleProduct, value: number) {
     const minimo = minQuantity(product.price_tiers);
@@ -168,6 +180,21 @@ export function OrderBuilder({
   return (
     <div className="mx-auto grid max-w-[90rem] gap-8 px-4 py-10 pb-28 sm:px-6 lg:grid-cols-[1fr_22rem] lg:px-10 lg:pb-10">
       <div>
+        <div className="relative mb-4">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(evento) => setBusqueda(evento.target.value)}
+            placeholder="Buscar productos (ej.: reno, lámpara, señalador)"
+            aria-label="Buscar productos"
+            className="w-full rounded-xl border border-white/15 bg-[#151317] px-4 py-3 pl-11 text-sm outline-none placeholder:text-[#8f8b94] focus:border-[#a772ca]"
+          />
+          <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[#8f8b94]" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </div>
+
         {categoriasConProductos.length > 1 ? (
           <div className="no-scrollbar mb-6 flex gap-2 overflow-x-auto">
             {[{ slug: "todas", label: "Todos" }, ...categoriasConProductos].map((item) => (
@@ -183,6 +210,22 @@ export function OrderBuilder({
               </button>
             ))}
           </div>
+        ) : null}
+
+        {!visibles.length ? (
+          <p className="rounded-2xl border border-white/10 bg-[#151317] p-8 text-center text-sm text-[#b8b5bd]">
+            No encontramos productos{busqueda.trim() ? ` para “${busqueda.trim()}”` : ""}.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setBusqueda("");
+                setCategory("todas");
+              }}
+              className="font-bold text-[#d4b3ea] underline"
+            >
+              Ver todos
+            </button>
+          </p>
         ) : null}
 
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
