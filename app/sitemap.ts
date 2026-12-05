@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { hasSupabaseEnv } from "@/lib/env";
 import { demoProducts } from "@/lib/store/demo-products";
-import { lineHref, productLines } from "@/lib/store/lines";
+import { externalLines, lineHref, productLines } from "@/lib/store/lines";
 import { createClient } from "@/lib/supabase/server";
 
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.manish3d.com").replace(/\/$/, "");
@@ -34,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/calculadora`, lastModified: ahora, changeFrequency: "monthly", priority: 0.8 },
   ];
 
-  const lineas: MetadataRoute.Sitemap = productLines.map((line) => ({
+  const lineas: MetadataRoute.Sitemap = productLines.filter((line) => !externalLines[line.slug]).map((line) => ({
     url: `${siteUrl}${lineHref(line.slug)}`,
     lastModified: ahora,
     changeFrequency: "weekly",

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { BuyOrAsk } from "@/components/tienda/buy-or-ask";
+import { ProductGallery } from "@/components/tienda/product-gallery";
 import { StoreFooter } from "@/components/tienda/store-footer";
 import { StoreHeader } from "@/components/tienda/store-header";
 import { hasSupabaseEnv } from "@/lib/env";
@@ -96,29 +96,20 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <StoreHeader />
       <section className="mx-auto grid max-w-[90rem] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_0.9fr] lg:px-10 lg:py-16">
-        <div className="relative flex min-h-[30rem] items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#211529] via-[#441a66] to-[#8a62ab] p-8 text-center text-sm font-bold uppercase tracking-[0.28em] text-white shadow-[0_30px_100px_rgba(0,0,0,0.28)] lg:min-h-[38rem]">
-          {product.images[0] ? (
-            <Image
-              src={product.images[0]}
-              alt={product.name}
-              fill
-              sizes="(max-width: 1024px) 100vw, 45vw"
-              className="object-cover"
-              unoptimized
-            />
-          ) : (
-            <>
-              <div className="absolute -right-20 top-10 size-80 rounded-full bg-white/12 blur-3xl" />
-              <div className="absolute -bottom-24 left-10 size-96 rounded-full bg-[#8a62ab]/50 blur-3xl" />
-              <div className="animate-float-slow relative grid size-56 place-items-center rounded-3xl border border-white/20 bg-white/10 text-6xl font-black shadow-[0_35px_90px_rgba(0,0,0,0.32)] backdrop-blur-xl">
-                3D
-              </div>
-            </>
-          )}
-          <span className="absolute bottom-6 left-6 rounded-lg bg-black/30 px-4 py-2 backdrop-blur">
-            {line?.detail ?? product.line}
-          </span>
-        </div>
+        {product.images.length ? (
+          <ProductGallery images={product.images} name={product.name} label={line?.detail ?? product.line} />
+        ) : (
+          <div className="relative flex min-h-[30rem] items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#211529] via-[#441a66] to-[#8a62ab] p-8 text-center text-sm font-bold uppercase tracking-[0.28em] text-white shadow-[0_30px_100px_rgba(0,0,0,0.28)] lg:min-h-[38rem]">
+            <div className="absolute -right-20 top-10 size-80 rounded-full bg-white/12 blur-3xl" />
+            <div className="absolute -bottom-24 left-10 size-96 rounded-full bg-[#8a62ab]/50 blur-3xl" />
+            <div className="animate-float-slow relative grid size-56 place-items-center rounded-3xl border border-white/20 bg-white/10 text-6xl font-black shadow-[0_35px_90px_rgba(0,0,0,0.32)] backdrop-blur-xl">
+              3D
+            </div>
+            <span className="absolute bottom-6 left-6 rounded-lg bg-black/30 px-4 py-2 backdrop-blur">
+              {line?.detail ?? product.line}
+            </span>
+          </div>
+        )}
         <div className="rounded-2xl border border-white/10 bg-[#171519] p-7 sm:p-10">
           <Link href="/tienda" className="text-sm font-bold text-[#aaa6ae] transition hover:text-white">← Volver a la tienda</Link>
           <p className="mt-10 text-xs font-bold uppercase tracking-[0.22em] text-[#a772ca]">

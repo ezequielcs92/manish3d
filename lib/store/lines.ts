@@ -135,6 +135,11 @@ export function isProductLine(value: string | undefined): value is ProductLine {
   return Boolean(value && bySlug.has(value as ProductLine));
 }
 
+/** Líneas que se venden en otra tienda: cualquier link a ellas sale del sitio. */
+export const externalLines: Partial<Record<ProductLine, string>> = {
+  juegos: "https://juegosymesas.com.ar",
+};
+
 export function lineHref(slug: ProductLine) {
-  return `/tienda?linea=${slug}`;
+  return externalLines[slug] ?? `/tienda?linea=${slug}`;
 }

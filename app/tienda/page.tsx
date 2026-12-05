@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { LineCarousel } from "@/components/tienda/line-carousel";
 import { ProductCard } from "@/components/tienda/product-card";
 import { StoreFooter } from "@/components/tienda/store-footer";
 import { StoreHeader } from "@/components/tienda/store-header";
 import { hasSupabaseEnv } from "@/lib/env";
 import { demoProducts } from "@/lib/store/demo-products";
-import { getLine, isProductLine, lineHref, productLines } from "@/lib/store/lines";
+import { externalLines, getLine, isProductLine, lineHref, productLines } from "@/lib/store/lines";
 import { createClient } from "@/lib/supabase/server";
 import type { StoreProduct } from "@/lib/store/types";
 
@@ -41,6 +43,10 @@ export default async function TiendaPage({
   searchParams: Promise<{ linea?: string }>;
 }) {
   const { linea } = await searchParams;
+  // Links viejos o guardados a una línea que ahora vive en otra tienda.
+  const external = isProductLine(linea) ? externalLines[linea] : undefined;
+  if (external) redirect(external);
+
   let products: StoreProduct[] = demoProducts;
 
   if (hasSupabaseEnv()) {
@@ -81,16 +87,13 @@ export default async function TiendaPage({
       </section>
 
       <section className="mx-auto max-w-[90rem] px-4 py-10 sm:px-6 lg:px-10 lg:py-14">
-        <div className="no-scrollbar mb-8 flex gap-2 overflow-x-auto pb-2">
-          {filters.map(({ label, href, value }) => {
-            const active = value === linea || (!value && !linea);
-            return (
-              <Link key={href} href={href} className={`shrink-0 rounded-lg border px-5 py-3 text-xs font-bold uppercase tracking-[0.1em] transition ${active ? "border-[#6f2fa3] bg-[#6f2fa3] text-white" : "border-white/10 bg-[#18161a] text-[#aaa6ae] hover:border-white/30 hover:text-white"}`}>
-                {label}
-              </Link>
-            );
-          })}
-        </div>
+        <LineCarousel
+          items={filters.map(({ label, href, value }) => ({
+            label,
+            href,
+            active: value === linea || (!value && !isProductLine(linea)),
+          }))}
+        />
 
         {products.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
