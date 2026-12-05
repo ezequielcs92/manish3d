@@ -17,6 +17,10 @@ export type PrintQuoteInput = {
   machineId: string;
   materialPricePerKg?: number;
   tariff?: TariffSettings | null;
+  /** Piezas que se terminan a mano (un pack de 5 son 5). Por defecto 1. */
+  pieces?: number;
+  /** Minutos de terminación y armado por pieza. Por defecto, los de la calculadora (5). */
+  assemblyMinutesPerPiece?: number;
 };
 
 export type PriceOption = {
@@ -73,6 +77,8 @@ export function quotePrint(input: PrintQuoteInput): PrintQuote {
     printTimeHours: Math.floor(segundos / 3600),
     printTimeMinutes: (segundos % 3600) / 60,
     minOrderPrice: Number((region.defaultLaborCost * 0.5).toFixed(2)),
+    // Todo se cotiza como una unidad con el tiempo total; el armado escala por pieza.
+    postTimeMinutes: (input.assemblyMinutesPerPiece ?? base.postTimeMinutes) * Math.max(1, Math.round(input.pieces ?? 1)),
   };
   const result = calculate(state, machine);
   // El modo costo de la calculadora: costo interno más mano de obra, por dos.

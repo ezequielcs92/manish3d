@@ -12,6 +12,7 @@ import {
   MW_PAGE_SOURCE,
   parseMakerWorldImport,
   type MakerWorldImport,
+  type MakerWorldProfile,
 } from "@/lib/makerworld/import";
 import { ProductForm, type ProductDraft, type ProductSource } from "./product-form";
 
@@ -115,7 +116,17 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
   const [maquina, setMaquina] = useState(MAQUINA_TALLER);
   const [precioKg, setPrecioKg] = useState<number | null>(null);
   const [fotosElegidas, setFotosElegidas] = useState(() => data.images.map((_, i) => i < 4));
-  const [placasElegidas, setPlacasElegidas] = useState<number[]>(() => inicial.platesDetail.map((placa) => placa.index));
+  // Placas elegidas por perfil; si un perfil no figura, se usan todas.
+  const [placasPorPerfil, setPlacasPorPerfil] = useState<Record<number, number[]>>({});
+  const placasElegidas = placasPorPerfil[perfil.id] ?? perfil.platesDetail.map((placa) => placa.index);
+  const setPlacasElegidas = (cambio: (actual: number[]) => number[]) =>
+    setPlacasPorPerfil((mapa) => ({
+      ...mapa,
+      [perfil.id]: cambio(mapa[perfil.id] ?? perfil.platesDetail.map((placa) => placa.index)),
+    }));
+  // Cantidad de unidades de cada perfil: con más de una pieza en total es un pack.
+  const [cantidades, setCantidades] = useState<Record<number, number>>({ [inicial.id]: 1 });
+  const [armadoMin, setArmadoMin] = useState(5);
 
   // Un perfil puede traer placas que son partes de la misma pieza (se suman) o
   // versiones distintas (monocolor, full color…): se elige cuáles se imprimen.
@@ -133,6 +144,21 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
   const gramos = placas.length ? placasUsadas.reduce((t, placa) => t + placa.grams, 0) : perfil.grams;
   const sinPlacas = placas.length > 0 && placasUsadas.length === 0;
 
+  /** Tiempo y peso de una unidad de un perfil con la impresora y placas elegidas. */
+  const unidadDe = (p: MakerWorldProfile) => {
+    if (p.id === perfil.id) return { seconds: segundos, grams: gramos };
+    const lista = p.variants.find((v) => v.printer === impresora)?.plates ?? p.platesDetail;
+    const elegidas = placasPorPerfil[p.id];
+    if (!lista.length) return { seconds: p.seconds, grams: p.grams };
+    return totalDe(elegidas ? lista.filter((placa) => elegidas.includes(placa.index)) : lista);
+  };
+  const enPack = data.profiles.filter((p) => (cantidades[p.id] ?? 0) > 0);
+  const piezas = enPack.reduce((t, p) => t + (cantidades[p.id] ?? 0), 0);
+  const esPack = piezas > 1;
+  const totalSegundos = enPack.reduce((t, p) => t + unidadDe(p).seconds * (cantidades[p.id] ?? 0), 0);
+  const totalGramos = enPack.reduce((t, p) => t + unidadDe(p).grams * (cantidades[p.id] ?? 0), 0);
+  const descripcionPack = enPack.map((p) => `${cantidades[p.id]}× ${p.title}`).join(" + ");
+
   const [cargando, setCargando] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [draft, setDraft] = useState<ProductDraft | null>(null);
@@ -141,14 +167,16 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
   const cotizacion = useMemo(
     () =>
       quotePrint({
-        seconds: segundos,
-        grams: gramos,
+        seconds: totalSegundos,
+        grams: totalGramos,
+        pieces: Math.max(1, piezas),
+        assemblyMinutesPerPiece: armadoMin,
         material,
         machineId: maquina,
         materialPricePerKg: precioKg ?? undefined,
         tariff,
       }),
-    [segundos, gramos, material, maquina, precioKg, tariff],
+    [totalSegundos, totalGramos, piezas, armadoMin, material, maquina, precioKg, tariff],
   );
   const [precioManual, setPrecioManual] = useState<string>("");
   const precioFinal = Number(precioManual) > 0 ? Number(precioManual) : cotizacion.price;
@@ -168,21 +196,23 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
 
       setSource({
         // Con el perfil en el hash, MakerWorld abre directo el perfil con el que se calculó el precio.
-        source_url: `${data.url}#profileId-${perfil.id}`,
-        profile_id: perfil.id,
-        profile_title:
-          placas.length > 1 && placasUsadas.length < placas.length
+        // Un pack usa varios perfiles: el link va al modelo y el detalle queda en el título.
+        source_url: esPack && enPack.length > 1 ? data.url : `${data.url}#profileId-${enPack[0]?.id ?? perfil.id}`,
+        profile_id: enPack.length === 1 ? enPack[0].id : null,
+        profile_title: esPack
+          ? `Pack: ${descripcionPack}`
+          : placas.length > 1 && placasUsadas.length < placas.length
             ? `${perfil.title} · placas: ${placasUsadas.map((placa) => placa.name).join(", ")}`
             : perfil.title,
-        print_seconds: Math.round(segundos),
-        print_grams: gramos,
+        print_seconds: Math.round(totalSegundos),
+        print_grams: totalGramos,
       });
       setDraft({
         name: data.title,
         description: "",
         price: precioFinal,
         cost: cotizacion.cost,
-        weight_grams: Math.round(gramos),
+        weight_grams: Math.round(totalGramos),
         images: urls,
         // Como toda alta nueva, entra visible; se puede desmarcar antes de guardar.
         active: true,
@@ -240,8 +270,7 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
                     checked={p.id === perfilId}
                     onChange={() => {
                       setPerfilId(p.id);
-                      setPlacasElegidas(p.platesDetail.map((placa) => placa.index));
-                      setImpresora(p.printer);
+                      if (!p.variants.some((v) => v.printer === impresora)) setImpresora(p.printer);
                       setMaterial(materialFromFilament(p.filament));
                       setPrecioManual("");
                     }}
@@ -257,14 +286,47 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
                     </span>
                   </span>
                 </span>
-                <span className="shrink-0 text-right text-xs font-bold text-[#441a66]">
-                  {formatDuration(p.seconds)}
-                  <br />
-                  {Math.round(p.grams)} g
+                <span className="flex shrink-0 items-center gap-3">
+                  <span className="text-right text-xs font-bold text-[#441a66]">
+                    {formatDuration(p.seconds)}
+                    <br />
+                    {Math.round(p.grams)} g
+                  </span>
+                  <span className="flex flex-col items-center text-[10px] font-bold uppercase text-[#8b8490]">
+                    Unid.
+                    <input
+                      type="number"
+                      min="0"
+                      max="50"
+                      aria-label={`Unidades de ${p.title}`}
+                      value={cantidades[p.id] ?? 0}
+                      onChange={(e) => {
+                        const n = Math.max(0, Math.min(50, Math.round(Number(e.target.value) || 0)));
+                        setCantidades((actual) => ({ ...actual, [p.id]: n }));
+                        setPrecioManual("");
+                      }}
+                      className="w-14 rounded-lg border border-[#441a66]/15 bg-white px-2 py-1 text-center text-sm font-bold text-[#10091b] outline-none focus:border-[#8a62ab]"
+                    />
+                  </span>
                 </span>
               </label>
             ))}
           </div>
+          <p className="mt-2 text-xs text-[#8b8490]">
+            Para armar un pack, poné cuántas unidades de cada perfil lleva (por ejemplo 4 fantasmas y 1 Pac-Man). Tocá un
+            perfil para elegir sus placas.
+          </p>
+          {esPack ? (
+            <p className="mt-3 rounded-xl bg-[#f1ebf6] px-4 py-3 text-sm text-[#441a66]">
+              <strong>Pack de {piezas} piezas:</strong> {descripcionPack}
+              <br />
+              Total: {formatDuration(totalSegundos)} · {Math.round(totalGramos)} g
+            </p>
+          ) : piezas === 0 ? (
+            <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              Poné al menos una unidad en algún perfil.
+            </p>
+          ) : null}
           {placas.length > 1 ? (
             <div className="mt-4 rounded-xl bg-[#faf8fc] p-4">
               <p className="text-sm font-bold text-[#10091b]">Placas de este perfil</p>
@@ -391,7 +453,23 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
                 className={campo}
               />
             </div>
-            <div className="sm:col-span-2">
+            <div>
+              <label htmlFor="mw-armado" className={etiqueta}>
+                Armado por pieza (min)
+              </label>
+              <input
+                id="mw-armado"
+                type="number"
+                min="0"
+                value={armadoMin}
+                onChange={(e) => {
+                  setArmadoMin(Math.max(0, Number(e.target.value) || 0));
+                  setPrecioManual("");
+                }}
+                className={campo}
+              />
+            </div>
+            <div>
               <label htmlFor="mw-maquina" className={etiqueta}>
                 Impresora
               </label>
@@ -473,7 +551,7 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
         <button
           type="button"
           onClick={cargarEnFormulario}
-          disabled={cargando || sinPlacas}
+          disabled={cargando || sinPlacas || piezas === 0}
           className="w-full rounded-xl bg-[#6f2fa3] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_30px_rgba(111,47,163,0.3)] transition hover:bg-[#8544b5] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {cargando ? "Subiendo fotos…" : "Cargar como producto"}
