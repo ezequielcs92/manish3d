@@ -191,11 +191,14 @@ async function guardarOrigen(
   return !error;
 }
 
-export type BulkAction = "activar" | "ocultar" | "consultar" | "precio" | "stock";
+export type BulkAction = "activar" | "ocultar" | "consultar" | "precio" | "stock" | "eliminar";
 
 /** Acciones masivas del listado, sobre los productos seleccionados. */
-export async function bulkUpdateProducts(ids: string[], action: BulkAction, value?: number) {
+export type BulkResult = { error: string } | { count: number; error?: undefined };
+
+export async function bulkUpdateProducts(ids: string[], action: BulkAction, value?: number): Promise<BulkResult> {
   if (!ids.length) return { error: "No hay productos seleccionados." };
+  if (action === "eliminar") return eliminarProductos(ids);
 
   let cambios: Record<string, unknown>;
   switch (action) {
@@ -244,4 +247,20 @@ async function recalcularMayoristas(supabase: Awaited<ReturnType<typeof createCl
       .update({ wholesale_price: mayoristaCalculado(price, costoEmbebido(producto.product_costs) ?? 0) })
       .eq("id", producto.id);
   }
+}
+
+/**
+ * Borra productos para siempre. Los pedidos que los incluyen se conservan (la
+ * línea del pedido queda sin producto); origen y costo se borran en cascada.
+ * Las fotos quedan en el bucket: otras tablas pueden apuntar a las mismas URLs.
+ */
+async function eliminarProductos(ids: string[]): Promise<BulkResult> {
+  const supabase = await createClient();
+  const { error, count } = await supabase.from("products").delete({ count: "exact" }).in("id", ids);
+
+  if (error) return { error: "No se pudieron eliminar los productos." };
+  if (!count) return { error: "No se eliminó ningún producto: tu usuario no tiene permiso para borrar." };
+
+  revalidarCatalogo();
+  return { count };
 }

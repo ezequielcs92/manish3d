@@ -22,6 +22,7 @@ const acciones: { valor: BulkAction; texto: string; pide?: "precio" | "stock" }[
   { valor: "precio", texto: "Fijar precio", pide: "precio" },
   { valor: "consultar", texto: "Pasar a “a consultar”" },
   { valor: "stock", texto: "Fijar stock", pide: "stock" },
+  { valor: "eliminar", texto: "Eliminar para siempre" },
 ];
 
 export function ProductsTable({ products, estadoInicial }: { products: AdminProduct[]; estadoInicial?: string }) {
@@ -81,14 +82,21 @@ export function ProductsTable({ products, estadoInicial }: { products: AdminProd
   function aplicar() {
     if (!accion) return;
     const numero = accionElegida?.pide ? Number(valor) : undefined;
+    if (
+      accion === "eliminar" &&
+      !window.confirm(
+        `¿Eliminar ${seleccion.size} producto${seleccion.size === 1 ? "" : "s"} para siempre? No se puede deshacer. Si solo querés sacarlo${seleccion.size === 1 ? "" : "s"} de la tienda, usá "Ocultar de la tienda".`,
+      )
+    )
+      return;
     setMensaje(null);
     startTransition(async () => {
       const resultado = await bulkUpdateProducts([...seleccion], accion, numero);
-      if ("error" in resultado && resultado.error) {
+      if (resultado.error !== undefined) {
         setMensaje({ tipo: "error", texto: resultado.error });
         return;
       }
-      setMensaje({ tipo: "ok", texto: `Listo: ${resultado.count} producto${resultado.count === 1 ? "" : "s"} actualizado${resultado.count === 1 ? "" : "s"}.` });
+      setMensaje({ tipo: "ok", texto: `Listo: ${resultado.count} producto${resultado.count === 1 ? "" : "s"} ${accion === "eliminar" ? "eliminado" : "actualizado"}${resultado.count === 1 ? "" : "s"}.` });
       setSeleccion(new Set());
       setAccion("");
       setValor("");
