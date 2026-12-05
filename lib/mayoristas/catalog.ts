@@ -14,7 +14,36 @@ export type WholesaleProduct = {
   price_tiers: PriceTier[];
   active: boolean;
   sort_order: number;
+  /** Precio sugerido de venta al público: el precio final de la tienda. */
+  retail_price?: number | null;
 };
+
+/**
+ * Unidades mínimas de un producto: las que llegan al monto mínimo por producto
+ * (con $20.000 y un mayorista de $4.600 son 5 u.), salvo que tenga un mínimo
+ * puesto a mano. La misma regla está en create_wholesale_order.
+ */
+export function minUnits(wholesalePrice: number, minLineTotal: number, manual?: number | null) {
+  if (manual && manual >= 1) return Math.floor(manual);
+  if (!(wholesalePrice > 0) || !(minLineTotal > 0)) return 1;
+  return Math.max(1, Math.ceil(minLineTotal / wholesalePrice));
+}
+
+/** Cuenta de la tienda en el catálogo mayorista. */
+export type WholesaleAccount = {
+  status: "pendiente" | "aprobado" | "rechazado";
+  store_name: string;
+  contact_name: string;
+  phone: string;
+  city: string;
+  province: string | null;
+  postal_code: string | null;
+  address: string | null;
+  tax_id: string | null;
+};
+
+/** Donde el navegador guarda la lista en curso, para retomarla o repetir un pedido. */
+export const ORDER_STORAGE_KEY = "manish3d-pedido-mayorista";
 
 /**
  * El catálogo mayorista muestra todos los productos de la tienda: se agrupa por

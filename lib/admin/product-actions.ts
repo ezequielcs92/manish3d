@@ -73,6 +73,10 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (Number.isNaN(mayoristaManual) || mayoristaManual === 0) {
     return { error: "El precio mayorista a mano tiene que ser mayor a cero, o dejalo vacío para que se calcule." };
   }
+  const minimoMayorista = numeroOpcional(formData, "wholesale_min_qty");
+  if (Number.isNaN(minimoMayorista) || (minimoMayorista !== null && (minimoMayorista < 1 || !Number.isInteger(minimoMayorista)))) {
+    return { error: "El mínimo mayorista tiene que ser un número entero de 1 o más, o dejalo vacío." };
+  }
   if ([cost, stock, weight].some((value) => Number.isNaN(value))) {
     return { error: "Costo, stock y peso tienen que ser números positivos." };
   }
@@ -108,6 +112,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     active: formData.get("active") === "on",
     wholesale_price: mayoristaManual ?? mayoristaCalculado(price, cost ?? 0),
     wholesale_price_manual: mayoristaManual !== null,
+    wholesale_min_qty: minimoMayorista,
   };
 
   let fotosAnteriores: string[] = [];

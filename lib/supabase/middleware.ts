@@ -22,12 +22,19 @@ function canAccessAdminPath(role: string, pathname: string) {
   return ADMIN_ROLES.has(role);
 }
 
-export async function updateSession(request: NextRequest) {
+/**
+ * Renueva la sesión de Supabase. Con `rewriteTo` (el catálogo mayorista en su
+ * subdominio) responde con esa reescritura y no aplica los controles de
+ * /cuenta ni /admin, que son del sitio principal.
+ */
+export async function updateSession(request: NextRequest, rewriteTo?: URL) {
+  const seguir = () => (rewriteTo ? NextResponse.rewrite(rewriteTo, { request }) : NextResponse.next({ request }));
+
   if (!hasSupabaseEnv()) {
-    return NextResponse.next({ request });
+    return seguir();
   }
 
-  let response = NextResponse.next({ request });
+  let response = seguir();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -39,7 +46,7 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = seguir();
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options);
           });
@@ -51,6 +58,8 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  if (rewriteTo) return response;
 
   // El perfil es de cualquier cliente logueado, sin exigir rol interno.
   if (request.nextUrl.pathname.startsWith("/cuenta") && !user) {

@@ -24,6 +24,7 @@ export type AdminProduct = {
   active: boolean;
   wholesale_price?: number | null;
   wholesale_price_manual?: boolean;
+  wholesale_min_qty?: number | null;
 };
 
 const campo =
@@ -257,7 +258,8 @@ export function ProductForm({
                   Sin precio final no se calcula: si lo querés en mayoristas, poné el precio a mano.
                 </p>
               ) : null}
-              <div className="sm:max-w-xs">
+              <div className="grid gap-5 sm:grid-cols-2">
+              <div>
                 <label htmlFor="wholesale_price" className={etiqueta}>
                   Precio mayorista a mano ($)
                 </label>
@@ -277,6 +279,25 @@ export function ProductForm({
                     ? "Queda fijo aunque cambies el precio final. Borralo para volver al calculado."
                     : "Se recalcula cada vez que guardás con otro precio final."}
                 </p>
+              </div>
+              <div>
+                <label htmlFor="wholesale_min_qty" className={etiqueta}>
+                  Mínimo mayorista a mano (u.)
+                </label>
+                <input
+                  id="wholesale_min_qty"
+                  name="wholesale_min_qty"
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Vacío: se calcula por monto"
+                  defaultValue={base?.wholesale_min_qty ?? ""}
+                  className={campo}
+                />
+                <p className="mt-1.5 text-xs text-[#6b6472]">
+                  Vacío, son las unidades que llegan al monto mínimo por producto de Mayoristas.
+                </p>
+              </div>
               </div>
             </div>
           </section>

@@ -81,10 +81,14 @@ export async function saveWholesaleSettings(_prev: WholesaleFormState, formData:
   const minimo = raw ? Number(raw) : 0;
   if (!Number.isFinite(minimo) || minimo < 0) return { error: "El pedido mínimo tiene que ser un número positivo." };
 
+  const rawLinea = texto(formData, "min_line_total").replace(",", ".");
+  const minimoLinea = rawLinea ? Number(rawLinea) : 0;
+  if (!Number.isFinite(minimoLinea) || minimoLinea < 0) return { error: "El monto mínimo por producto tiene que ser un número positivo." };
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("wholesale_settings")
-    .update({ min_order_total: minimo, conditions: texto(formData, "conditions") || null })
+    .update({ min_order_total: minimo, min_line_total: minimoLinea, conditions: texto(formData, "conditions") || null })
     .eq("id", 1);
 
   if (error) return { error: "No se pudieron guardar las condiciones." };
@@ -107,4 +111,16 @@ export async function toggleWholesaleActive(formData: FormData) {
   }
   await supabase.from("wholesale_products").update({ active }).eq("id", id);
   revalidar();
+}
+
+/** Aprobar o rechazar una cuenta mayorista desde el panel. */
+export async function setWholesaleCustomerStatus(formData: FormData) {
+  const userId = texto(formData, "user_id");
+  const status = texto(formData, "status");
+  if (!userId || !["pendiente", "aprobado", "rechazado"].includes(status)) return;
+
+  const supabase = await createClient();
+  await supabase.from("wholesale_customers").update({ status }).eq("user_id", userId);
+  revalidar();
+  revalidatePath("/mayoristas", "layout");
 }

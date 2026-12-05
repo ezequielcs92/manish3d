@@ -7,7 +7,15 @@ const campo =
   "w-full rounded-xl border border-[#441a66]/15 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#8a62ab] focus:ring-2 focus:ring-[#8a62ab]/25";
 const etiqueta = "mb-1.5 block text-sm font-bold text-[#10091b]";
 
-export function WholesaleSettingsForm({ minOrder, conditions }: { minOrder: number; conditions: string }) {
+export function WholesaleSettingsForm({
+  minOrder,
+  minLine,
+  conditions,
+}: {
+  minOrder: number;
+  minLine: number;
+  conditions: string;
+}) {
   const [state, formAction, guardando] = useActionState<WholesaleFormState, FormData>(saveWholesaleSettings, {});
 
   return (
@@ -31,6 +39,25 @@ export function WholesaleSettingsForm({ minOrder, conditions }: { minOrder: numb
           placeholder="0 = sin mínimo"
           className={campo}
         />
+      </div>
+      <div>
+        <label htmlFor="min_line_total" className={etiqueta}>
+          Monto mínimo por producto ($)
+        </label>
+        <input
+          id="min_line_total"
+          name="min_line_total"
+          type="number"
+          min={0}
+          step="0.01"
+          defaultValue={minLine || ""}
+          placeholder="0 = desde 1 unidad"
+          className={campo}
+        />
+        <p className="mt-1.5 text-xs text-[#8b8490]">
+          Define las unidades mínimas de cada producto: con $20.000 y un mayorista de $4.600 son 5 u. Un producto puede tener su
+          mínimo a mano.
+        </p>
       </div>
       <div>
         <label htmlFor="conditions" className={etiqueta}>

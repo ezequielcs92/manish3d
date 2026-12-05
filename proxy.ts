@@ -14,7 +14,8 @@ export async function proxy(request: NextRequest) {
   if (isWholesaleHost(request.headers.get("host"))) {
     const url = request.nextUrl.clone();
     url.pathname = pathname === "/" ? WHOLESALE_PATH : `${WHOLESALE_PATH}${pathname}`;
-    const response = NextResponse.rewrite(url);
+    // Las tiendas tienen cuenta: la sesión se renueva también acá.
+    const response = await updateSession(request, url);
     // Se comparte solo por link: que ningún buscador lo indexe.
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;

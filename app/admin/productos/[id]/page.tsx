@@ -16,7 +16,7 @@ export default async function EditarProductoPage({
   const supabase = await createClient();
   const { data } = await supabase
     .from("products")
-    .select("id, name, slug, line, extra_lines, description, price, stock, weight_grams, images, active, wholesale_price, wholesale_price_manual, product_costs(cost)")
+    .select("id, name, slug, line, extra_lines, description, price, stock, weight_grams, images, active, wholesale_price, wholesale_price_manual, wholesale_min_qty, product_costs(cost)")
     .eq("id", id)
     .maybeSingle();
 
