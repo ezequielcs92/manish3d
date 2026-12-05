@@ -115,6 +115,15 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
   const [maquina, setMaquina] = useState(MAQUINA_TALLER);
   const [precioKg, setPrecioKg] = useState<number | null>(null);
   const [fotosElegidas, setFotosElegidas] = useState(() => data.images.map((_, i) => i < 4));
+  const [placasElegidas, setPlacasElegidas] = useState<number[]>(() => inicial.platesDetail.map((placa) => placa.index));
+
+  // Un perfil puede traer placas que son partes de la misma pieza (se suman) o
+  // versiones distintas (monocolor, full color…): se elige cuáles se imprimen.
+  const placas = perfil.platesDetail;
+  const placasUsadas = placas.filter((placa) => placasElegidas.includes(placa.index));
+  const segundos = placas.length ? placasUsadas.reduce((t, placa) => t + placa.seconds, 0) : perfil.seconds;
+  const gramos = placas.length ? placasUsadas.reduce((t, placa) => t + placa.grams, 0) : perfil.grams;
+  const sinPlacas = placas.length > 0 && placasUsadas.length === 0;
 
   const [cargando, setCargando] = useState(false);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -124,14 +133,14 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
   const cotizacion = useMemo(
     () =>
       quotePrint({
-        seconds: perfil.seconds,
-        grams: perfil.grams,
+        seconds: segundos,
+        grams: gramos,
         material,
         machineId: maquina,
         materialPricePerKg: precioKg ?? undefined,
         tariff,
       }),
-    [perfil, material, maquina, precioKg, tariff],
+    [segundos, gramos, material, maquina, precioKg, tariff],
   );
   const [precioManual, setPrecioManual] = useState<string>("");
   const precioFinal = Number(precioManual) > 0 ? Number(precioManual) : cotizacion.price;
@@ -153,16 +162,19 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
         // Con el perfil en el hash, MakerWorld abre directo el perfil con el que se calculó el precio.
         source_url: `${data.url}#profileId-${perfil.id}`,
         profile_id: perfil.id,
-        profile_title: perfil.title,
-        print_seconds: Math.round(perfil.seconds),
-        print_grams: perfil.grams,
+        profile_title:
+          placas.length > 1 && placasUsadas.length < placas.length
+            ? `${perfil.title} · placas: ${placasUsadas.map((placa) => placa.name).join(", ")}`
+            : perfil.title,
+        print_seconds: Math.round(segundos),
+        print_grams: gramos,
       });
       setDraft({
         name: data.title,
         description: "",
         price: precioFinal,
         cost: cotizacion.cost,
-        weight_grams: Math.round(perfil.grams),
+        weight_grams: Math.round(gramos),
         images: urls,
         // Como toda alta nueva, entra visible; se puede desmarcar antes de guardar.
         active: true,
@@ -220,6 +232,7 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
                     checked={p.id === perfilId}
                     onChange={() => {
                       setPerfilId(p.id);
+                      setPlacasElegidas(p.platesDetail.map((placa) => placa.index));
                       setMaterial(materialFromFilament(p.filament));
                       setPrecioManual("");
                     }}
@@ -243,9 +256,44 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
               </label>
             ))}
           </div>
+          {placas.length > 1 ? (
+            <div className="mt-4 rounded-xl bg-[#faf8fc] p-4">
+              <p className="text-sm font-bold text-[#10091b]">Placas de este perfil</p>
+              <p className="mt-0.5 text-xs text-[#6b6472]">
+                Si son partes de la misma pieza, dejalas todas. Si son versiones distintas (monocolor, full color…), dejá
+                solo la que vas a vender.
+              </p>
+              <div className="mt-3 space-y-1.5">
+                {placas.map((placa) => (
+                  <label key={placa.index} className="flex cursor-pointer items-center justify-between gap-3 text-sm">
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={placasElegidas.includes(placa.index)}
+                        onChange={(e) => {
+                          setPrecioManual("");
+                          setPlacasElegidas((actual) =>
+                            e.target.checked ? [...actual, placa.index] : actual.filter((i) => i !== placa.index),
+                          );
+                        }}
+                        className="accent-[#6f2fa3]"
+                      />
+                      {placa.name}
+                    </span>
+                    <span className="shrink-0 text-xs font-bold text-[#441a66]">
+                      {formatDuration(placa.seconds)} · {Math.round(placa.grams)} g
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-3 border-t border-[#441a66]/10 pt-2 text-right text-xs font-bold text-[#10091b]">
+                Total elegido: {formatDuration(segundos)} · {Math.round(gramos)} g
+              </p>
+            </div>
+          ) : null}
           <p className="mt-3 text-xs text-[#8b8490]">
-            Los tiempos de MakerWorld son de impresoras Bambu Lab. La Kobra X tiene una velocidad parecida, así que sirven
-            como estimación.
+            Tiempos de una Bambu Lab {perfil.printer ?? ""} de un solo pico, como la Kobra X: incluyen las purgas de cada
+            cambio de color. MakerWorld a veces muestra el tiempo de impresoras con cambio de cabezal, que da mucho menos.
           </p>
         </section>
 
@@ -387,7 +435,7 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
         <button
           type="button"
           onClick={cargarEnFormulario}
-          disabled={cargando}
+          disabled={cargando || sinPlacas}
           className="w-full rounded-xl bg-[#6f2fa3] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_30px_rgba(111,47,163,0.3)] transition hover:bg-[#8544b5] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {cargando ? "Subiendo fotos…" : "Cargar como producto"}

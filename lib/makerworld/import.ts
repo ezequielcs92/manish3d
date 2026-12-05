@@ -7,6 +7,13 @@
 export const MW_MESSAGE_SOURCE = "manish3d-makerworld";
 export const MW_PAGE_SOURCE = "manish3d-importar";
 
+export type MakerWorldPlate = {
+  index: number;
+  name: string;
+  seconds: number;
+  grams: number;
+};
+
 export type MakerWorldProfile = {
   id: number;
   title: string;
@@ -14,6 +21,10 @@ export type MakerWorldProfile = {
   seconds: number;
   grams: number;
   plates: number;
+  /** Placas con su tiempo y peso en una impresora de un solo pico (vacío en extensiones viejas). */
+  platesDetail: MakerWorldPlate[];
+  /** Impresora de la que salen los tiempos, por ejemplo "X1 Carbon". */
+  printer: string | null;
   filament: string | null;
   colors: number;
   needAms: boolean;
@@ -49,6 +60,17 @@ function numero(value: unknown) {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
+function parsePlaca(raw: unknown, i: number): MakerWorldPlate | null {
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Record<string, unknown>;
+  return {
+    index: Math.round(numero(p.index)) || i + 1,
+    name: texto(p.name, 120) || `Placa ${i + 1}`,
+    seconds: numero(p.seconds),
+    grams: numero(p.grams),
+  };
+}
+
 function parsePerfil(raw: unknown): MakerWorldProfile | null {
   if (!raw || typeof raw !== "object") return null;
   const p = raw as Record<string, unknown>;
@@ -60,6 +82,11 @@ function parsePerfil(raw: unknown): MakerWorldProfile | null {
     seconds: numero(p.seconds),
     grams: numero(p.grams),
     plates: Math.max(1, Math.round(numero(p.plates))),
+    platesDetail: (Array.isArray(p.platesDetail) ? p.platesDetail : [])
+      .slice(0, 50)
+      .map(parsePlaca)
+      .filter((placa): placa is MakerWorldPlate => placa !== null),
+    printer: texto(p.printer, 60) || null,
     filament: texto(p.filament, 40) || null,
     colors: Math.round(numero(p.colors)),
     needAms: p.needAms === true,

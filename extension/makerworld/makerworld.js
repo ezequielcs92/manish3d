@@ -33,16 +33,47 @@
     return diseno;
   }
 
+  // Impresoras Bambu de un solo pico, como la Kobra X: los cambios de color
+  // purgan filamento y suman tiempo. MakerWorld muestra a veces el tiempo de
+  // una con cambio de cabezal (H2C, P3C…), que casi no purga y da mucho menos.
+  const UN_PICO = ["BL-P001", "C12", "N2S", "N7", "BL-P002", "C11", "C13", "N1", "N9"];
+
+  function infoUnPico(inst) {
+    const ext = inst.extention ?? {};
+    const principal = ext.modelInfo;
+    const conPlacas = (info) => Array.isArray(info?.plates) && info.plates.length > 0;
+    if (conPlacas(principal) && UN_PICO.includes(principal.compatibility?.devModelName)) {
+      return { printer: principal.compatibility?.devProductName ?? null, plates: principal.plates };
+    }
+    const otras = Array.isArray(ext.otherCompatibilityModelInfo) ? ext.otherCompatibilityModelInfo : [];
+    for (const modelo of UN_PICO) {
+      const otra = otras.find((o) => o?.devModelName === modelo && conPlacas(o.modelInfo));
+      if (otra) return { printer: otra.devProductName ?? null, plates: otra.modelInfo.plates };
+    }
+    return conPlacas(principal) ? { printer: principal.compatibility?.devProductName ?? null, plates: principal.plates } : null;
+  }
+
   function perfiles(diseno) {
     return (diseno.instances ?? []).map((inst) => {
       const filamentos = Array.isArray(inst.instanceFilaments) ? inst.instanceFilaments : [];
-      const placas = inst.extention?.modelInfo?.plates;
+      const info = infoUnPico(inst);
+      const placas = (info?.plates ?? []).map((placa, i) => ({
+        index: Number(placa.index) || i + 1,
+        name: placa.name || `Placa ${i + 1}`,
+        seconds: Number(placa.prediction) || 0,
+        grams: Number(placa.weight) || 0,
+      }));
+      const suma = (campo) => placas.reduce((total, placa) => total + placa[campo], 0);
       return {
         id: inst.id,
         title: inst.titleTranslated || inst.title || "",
-        seconds: Number(inst.prediction) || 0,
-        grams: Number(inst.weight) || filamentos.reduce((total, f) => total + (Number(f.usedG) || 0), 0),
-        plates: Array.isArray(placas) && placas.length ? placas.length : 1,
+        seconds: placas.length ? suma("seconds") : Number(inst.prediction) || 0,
+        grams: placas.length
+          ? suma("grams")
+          : Number(inst.weight) || filamentos.reduce((total, f) => total + (Number(f.usedG) || 0), 0),
+        plates: placas.length || 1,
+        platesDetail: placas,
+        printer: info?.printer ?? null,
         filament: filamentos[0]?.type ?? null,
         colors: filamentos.length || Number(inst.materialColorCnt) || 1,
         needAms: inst.needAms === true,
