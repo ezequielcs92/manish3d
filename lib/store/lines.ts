@@ -1,4 +1,4 @@
-export const productLineSlugs = ["calma", "lectura", "juegos", "escena", "hogar", "coleccion", "navidad", "servicio"] as const;
+export const productLineSlugs = ["calma", "lectura", "juegos", "escena", "hogar", "coleccion", "llaveros", "navidad", "servicio"] as const;
 
 export type ProductLine = (typeof productLineSlugs)[number];
 
@@ -96,6 +96,19 @@ export const productLines = [
       gradient: "from-[#2f4f8a] to-[#10192e]",
     },
     cardGradient: "from-[#2b4679] to-[#0f1727] text-white",
+  },
+  {
+    slug: "llaveros",
+    nav: "Llaveros",
+    label: "Línea Llaveros",
+    badge: "Línea Llaveros",
+    detail: "Línea Llaveros",
+    home: {
+      name: "Línea Llaveros",
+      text: "Llaveros impresos en 3D para llevar, regalar o personalizar.",
+      gradient: "from-[#b0306f] to-[#2c0c1c]",
+    },
+    cardGradient: "from-[#9c2a63] to-[#270a19] text-white",
   },
   {
     slug: "navidad",

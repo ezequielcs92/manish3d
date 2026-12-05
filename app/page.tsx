@@ -15,8 +15,8 @@ const categories = productLines.map((line, index) => ({
   href: lineHref(line.slug),
   number: String(index + 1).padStart(2, "0"),
   // "A tu medida" no es una colección más: cierra la grilla ocupando lo que
-  // queda de la última fila (con 7 líneas, 1 lugar en 2 columnas y 2 en 3).
-  className: `${line.home.gradient} ${line.slug === "servicio" ? "lg:col-span-2" : ""}`,
+  // queda de la última fila (con 8 líneas antes, 2 lugares en 2 columnas y 1 en 3).
+  className: `${line.home.gradient} ${line.slug === "servicio" ? "sm:col-span-2 lg:col-span-1" : ""}`,
 }));
 
 const benefits = [
