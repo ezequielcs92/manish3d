@@ -14,6 +14,13 @@ export type MakerWorldPlate = {
   grams: number;
 };
 
+/** Cálculo del mismo perfil para una impresora concreta. */
+export type MakerWorldVariant = {
+  printer: string;
+  singleNozzle: boolean;
+  plates: MakerWorldPlate[];
+};
+
 export type MakerWorldProfile = {
   id: number;
   title: string;
@@ -25,6 +32,8 @@ export type MakerWorldProfile = {
   platesDetail: MakerWorldPlate[];
   /** Impresora de la que salen los tiempos, por ejemplo "X1 Carbon". */
   printer: string | null;
+  /** Todas las impresoras para las que MakerWorld calculó el perfil (vacío en extensiones viejas). */
+  variants: MakerWorldVariant[];
   filament: string | null;
   colors: number;
   needAms: boolean;
@@ -71,6 +80,21 @@ function parsePlaca(raw: unknown, i: number): MakerWorldPlate | null {
   };
 }
 
+function parsePlacas(raw: unknown) {
+  return (Array.isArray(raw) ? raw : [])
+    .slice(0, 50)
+    .map(parsePlaca)
+    .filter((placa): placa is MakerWorldPlate => placa !== null);
+}
+
+function parseVariante(raw: unknown): MakerWorldVariant | null {
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  const plates = parsePlacas(v.plates);
+  if (!plates.length) return null;
+  return { printer: texto(v.printer, 60) || "Bambu Lab", singleNozzle: v.singleNozzle === true, plates };
+}
+
 function parsePerfil(raw: unknown): MakerWorldProfile | null {
   if (!raw || typeof raw !== "object") return null;
   const p = raw as Record<string, unknown>;
@@ -82,11 +106,12 @@ function parsePerfil(raw: unknown): MakerWorldProfile | null {
     seconds: numero(p.seconds),
     grams: numero(p.grams),
     plates: Math.max(1, Math.round(numero(p.plates))),
-    platesDetail: (Array.isArray(p.platesDetail) ? p.platesDetail : [])
-      .slice(0, 50)
-      .map(parsePlaca)
-      .filter((placa): placa is MakerWorldPlate => placa !== null),
+    platesDetail: parsePlacas(p.platesDetail),
     printer: texto(p.printer, 60) || null,
+    variants: (Array.isArray(p.variants) ? p.variants : [])
+      .slice(0, 30)
+      .map(parseVariante)
+      .filter((v): v is MakerWorldVariant => v !== null),
     filament: texto(p.filament, 40) || null,
     colors: Math.round(numero(p.colors)),
     needAms: p.needAms === true,

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Manish 3D · Importar de MakerWorld",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Agrega un botón en los modelos de MakerWorld para cargarlos como producto en el panel de Manish 3D.",
   "icons": { "128": "icon.png" },
   "action": { "default_title": "Manish 3D · MakerWorld", "default_popup": "popup.html", "default_icon": "icon.png" },

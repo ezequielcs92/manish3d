@@ -38,31 +38,49 @@
   // una con cambio de cabezal (H2C, P3C…), que casi no purga y da mucho menos.
   const UN_PICO = ["BL-P001", "C12", "N2S", "N7", "BL-P002", "C11", "C13", "N1", "N9"];
 
-  function infoUnPico(inst) {
+  const conPlacas = (info) => Array.isArray(info?.plates) && info.plates.length > 0;
+
+  const mapPlacas = (plates) =>
+    plates.map((placa, i) => ({
+      index: Number(placa.index) || i + 1,
+      name: placa.name || `Placa ${i + 1}`,
+      seconds: Number(placa.prediction) || 0,
+      grams: Number(placa.weight) || 0,
+    }));
+
+  // Todas las impresoras para las que MakerWorld calculó el perfil: la original
+  // y las compatibles. Cada una con sus placas, tiempos y pesos.
+  function variantes(inst) {
     const ext = inst.extention ?? {};
-    const principal = ext.modelInfo;
-    const conPlacas = (info) => Array.isArray(info?.plates) && info.plates.length > 0;
-    if (conPlacas(principal) && UN_PICO.includes(principal.compatibility?.devModelName)) {
-      return { printer: principal.compatibility?.devProductName ?? null, plates: principal.plates };
+    const lista = [];
+    if (conPlacas(ext.modelInfo)) {
+      const c = ext.modelInfo.compatibility ?? {};
+      lista.push({ printer: c.devProductName ?? "Original", model: c.devModelName ?? "", plates: mapPlacas(ext.modelInfo.plates) });
     }
-    const otras = Array.isArray(ext.otherCompatibilityModelInfo) ? ext.otherCompatibilityModelInfo : [];
+    for (const otra of Array.isArray(ext.otherCompatibilityModelInfo) ? ext.otherCompatibilityModelInfo : []) {
+      if (!conPlacas(otra?.modelInfo)) continue;
+      lista.push({ printer: otra.devProductName ?? otra.devModelName ?? "", model: otra.devModelName ?? "", plates: mapPlacas(otra.modelInfo.plates) });
+    }
+    return lista.map((v) => ({ ...v, singleNozzle: UN_PICO.includes(v.model) }));
+  }
+
+  // Por defecto, la original si es de un pico; si no, la primera de un pico
+  // según el orden de UN_PICO; si no hay ninguna, la original.
+  function varianteInicial(lista) {
+    if (lista[0]?.singleNozzle) return 0;
     for (const modelo of UN_PICO) {
-      const otra = otras.find((o) => o?.devModelName === modelo && conPlacas(o.modelInfo));
-      if (otra) return { printer: otra.devProductName ?? null, plates: otra.modelInfo.plates };
+      const i = lista.findIndex((v) => v.model === modelo);
+      if (i >= 0) return i;
     }
-    return conPlacas(principal) ? { printer: principal.compatibility?.devProductName ?? null, plates: principal.plates } : null;
+    return 0;
   }
 
   function perfiles(diseno) {
     return (diseno.instances ?? []).map((inst) => {
       const filamentos = Array.isArray(inst.instanceFilaments) ? inst.instanceFilaments : [];
-      const info = infoUnPico(inst);
-      const placas = (info?.plates ?? []).map((placa, i) => ({
-        index: Number(placa.index) || i + 1,
-        name: placa.name || `Placa ${i + 1}`,
-        seconds: Number(placa.prediction) || 0,
-        grams: Number(placa.weight) || 0,
-      }));
+      const lista = variantes(inst);
+      const inicial = lista[varianteInicial(lista)];
+      const placas = inicial?.plates ?? [];
       const suma = (campo) => placas.reduce((total, placa) => total + placa[campo], 0);
       return {
         id: inst.id,
@@ -73,7 +91,8 @@
           : Number(inst.weight) || filamentos.reduce((total, f) => total + (Number(f.usedG) || 0), 0),
         plates: placas.length || 1,
         platesDetail: placas,
-        printer: info?.printer ?? null,
+        printer: inicial?.printer ?? null,
+        variants: lista,
         filament: filamentos[0]?.type ?? null,
         colors: filamentos.length || Number(inst.materialColorCnt) || 1,
         needAms: inst.needAms === true,

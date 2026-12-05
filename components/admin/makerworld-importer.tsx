@@ -119,7 +119,15 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
 
   // Un perfil puede traer placas que son partes de la misma pieza (se suman) o
   // versiones distintas (monocolor, full color…): se elige cuáles se imprimen.
-  const placas = perfil.platesDetail;
+  const [impresora, setImpresora] = useState<string | null>(inicial.printer);
+  const variante = perfil.variants.find((v) => v.printer === impresora) ?? null;
+  const placas = variante?.plates ?? perfil.platesDetail;
+  const totalDe = (lista: { seconds: number; grams: number }[]) => ({
+    seconds: lista.reduce((t, x) => t + x.seconds, 0),
+    grams: lista.reduce((t, x) => t + x.grams, 0),
+  });
+  // La que muestra MakerWorld en la página: la más rápida de todas.
+  const masRapida = [...perfil.variants].sort((x, y) => totalDe(x.plates).seconds - totalDe(y.plates).seconds)[0]?.printer ?? null;
   const placasUsadas = placas.filter((placa) => placasElegidas.includes(placa.index));
   const segundos = placas.length ? placasUsadas.reduce((t, placa) => t + placa.seconds, 0) : perfil.seconds;
   const gramos = placas.length ? placasUsadas.reduce((t, placa) => t + placa.grams, 0) : perfil.grams;
@@ -233,6 +241,7 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
                     onChange={() => {
                       setPerfilId(p.id);
                       setPlacasElegidas(p.platesDetail.map((placa) => placa.index));
+                      setImpresora(p.printer);
                       setMaterial(materialFromFilament(p.filament));
                       setPrecioManual("");
                     }}
@@ -291,9 +300,38 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
               </p>
             </div>
           ) : null}
+          {perfil.variants.length > 1 ? (
+            <div className="mt-4">
+              <label htmlFor="mw-impresora" className={etiqueta}>
+                Tiempos según la impresora
+              </label>
+              <select
+                id="mw-impresora"
+                value={impresora ?? ""}
+                onChange={(e) => {
+                  setImpresora(e.target.value);
+                  setPrecioManual("");
+                }}
+                className={campo}
+              >
+                {[...perfil.variants]
+                  .sort((x, y) => totalDe(x.plates).seconds - totalDe(y.plates).seconds)
+                  .map((v) => {
+                    const t = totalDe(v.plates);
+                    return (
+                      <option key={v.printer} value={v.printer}>
+                        {v.printer} · {v.singleNozzle ? "un pico" : "varios picos"} · {formatDuration(t.seconds)} ·{" "}
+                        {Math.round(t.grams)} g{v.printer === masRapida ? " (la que muestra MakerWorld)" : ""}
+                      </option>
+                    );
+                  })}
+              </select>
+            </div>
+          ) : null}
           <p className="mt-3 text-xs text-[#8b8490]">
-            Tiempos de una Bambu Lab {perfil.printer ?? ""} de un solo pico, como la Kobra X: incluyen las purgas de cada
-            cambio de color. MakerWorld a veces muestra el tiempo de impresoras con cambio de cabezal, que da mucho menos.
+            {variante && !variante.singleNozzle
+              ? `La ${variante.printer} tiene varios picos o cabezales: casi no purga entre colores, así que tarda menos que una impresora de un solo pico como la Kobra X.`
+              : `Tiempos de una Bambu Lab ${variante?.printer ?? perfil.printer ?? ""} de un solo pico, como la Kobra X: incluyen las purgas de cada cambio de color.`}
           </p>
         </section>
 
