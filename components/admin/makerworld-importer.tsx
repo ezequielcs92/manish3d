@@ -272,6 +272,9 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
                     onChange={() => {
                       setPerfilId(p.id);
                       if (!p.variants.some((v) => v.printer === impresora)) setImpresora(p.printer);
+                      // Sin pack, elegir un perfil es cotizar ese: la única unidad pasa a él.
+                      // Armando un pack, tocar un perfil solo sirve para ver sus placas.
+                      if (piezas <= 1) setCantidades({ [p.id]: 1 });
                       setMaterial(materialFromFilament(p.filament));
                       setPrecioManual("");
                     }}
