@@ -110,13 +110,13 @@ export default async function ProductPage({ params }: { params: Promise<Params> 
             </span>
           </div>
         )}
-        <div className="rounded-2xl border border-white/10 bg-[#171519] p-7 sm:p-10">
+        <div className="min-w-0 rounded-2xl border border-white/10 bg-[#171519] p-7 sm:p-10">
           <Link href="/tienda" className="text-sm font-bold text-[#aaa6ae] transition hover:text-white">← Volver a la tienda</Link>
           <p className="mt-10 text-xs font-bold uppercase tracking-[0.22em] text-[#a772ca]">
             {line?.detail ?? product.line}
           </p>
-          <h1 className="mt-3 text-4xl font-black tracking-[-0.05em] sm:text-6xl">{product.name}</h1>
-          <p className="mt-6 text-base leading-8 text-[#aaa6ae]">
+          <h1 className="mt-3 break-words text-4xl font-black tracking-[-0.05em] [hyphens:auto] sm:text-6xl">{product.name}</h1>
+          <p className="mt-6 break-words text-base leading-8 text-[#aaa6ae]">
             {product.description ?? "Pieza impresa en 3D por Manish 3D."}
           </p>
           <div className="mt-8 border-t border-white/10 pt-8">

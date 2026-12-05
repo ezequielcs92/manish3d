@@ -12,7 +12,7 @@ export function ProductGallery({ images, name, label }: { images: string[]; name
   const ir = (indice: number) => setActual((indice + total) % total);
 
   return (
-    <div>
+    <div className="min-w-0">
       <div
         className="relative min-h-[30rem] overflow-hidden rounded-2xl bg-[#171519] shadow-[0_30px_100px_rgba(0,0,0,0.28)] lg:min-h-[38rem]"
         onTouchStart={(evento) => {
