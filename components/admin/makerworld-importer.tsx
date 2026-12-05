@@ -6,6 +6,7 @@ import { uploadProductImage } from "@/lib/admin/upload-image";
 import { defaultMachines, materials, type TariffSettings } from "@/lib/calculadora/model";
 import { materialFromFilament, quotePrint } from "@/lib/calculadora/quote";
 import { money } from "@/lib/format";
+import { WholesalePriceHint } from "./wholesale-price-hint";
 import {
   formatDuration,
   MW_MESSAGE_SOURCE,
@@ -541,6 +542,10 @@ function Configurador({ data, tariff }: { data: MakerWorldImport; tariff: Tariff
             <p className={`mt-2 text-sm font-bold ${margen > 0 ? "text-emerald-700" : "text-red-700"}`}>
               Margen {money(margen)} ({precioFinal > 0 ? Math.round((margen / precioFinal) * 100) : 0}%)
             </p>
+          </div>
+
+          <div className="mt-4">
+            <WholesalePriceHint finalPrice={precioFinal} cost={cotizacion.cost} />
           </div>
         </section>
 

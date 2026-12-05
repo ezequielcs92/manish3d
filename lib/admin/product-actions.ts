@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { costoEmbebido } from "@/lib/admin/product-cost";
 import { slugify } from "@/lib/admin/slug";
+import { wholesaleQuote } from "@/lib/calculadora/wholesale";
 import { isProductLine } from "@/lib/store/lines";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,6 +36,13 @@ function revalidarCatalogo() {
   revalidatePath("/admin/productos");
   revalidatePath("/tienda");
   revalidatePath("/");
+  revalidatePath("/mayoristas");
+  revalidatePath("/admin/mayoristas");
+}
+
+/** Precio mayorista calculado desde el precio final y el costo; null si no hay precio final. */
+function mayoristaCalculado(price: number | null, cost: number) {
+  return price ? (wholesaleQuote(price, cost)?.price ?? null) : null;
 }
 
 /**
@@ -58,6 +67,11 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (!isProductLine(line)) return { error: "Elegí la línea principal del producto." };
   if (!consultar && (price === null || Number.isNaN(price) || price <= 0)) {
     return { error: "Cargá un precio mayor a cero, o marcá el producto como “a consultar”." };
+  }
+  // Puesto a mano queda fijo; vacío, se recalcula en cada guardado.
+  const mayoristaManual = numeroOpcional(formData, "wholesale_price");
+  if (Number.isNaN(mayoristaManual) || mayoristaManual === 0) {
+    return { error: "El precio mayorista a mano tiene que ser mayor a cero, o dejalo vacío para que se calcule." };
   }
   if ([cost, stock, weight].some((value) => Number.isNaN(value))) {
     return { error: "Costo, stock y peso tienen que ser números positivos." };
@@ -88,11 +102,12 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     extra_lines: extraLines,
     description: texto(formData, "description") || null,
     price,
-    cost: cost ?? 0,
     stock: stock === null ? null : Math.trunc(stock),
     weight_grams: weight === null ? null : Math.round(weight),
     images,
     active: formData.get("active") === "on",
+    wholesale_price: mayoristaManual ?? mayoristaCalculado(price, cost ?? 0),
+    wholesale_price_manual: mayoristaManual !== null,
   };
 
   let fotosAnteriores: string[] = [];
@@ -111,6 +126,11 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
     return { error: "No se pudo guardar el producto. Probá de nuevo." };
   }
 
+  // El costo va aparte, en product_costs: products es de lectura pública.
+  const { error: errorCosto } = await supabase
+    .from("product_costs")
+    .upsert({ product_id: guardado.id, cost: cost ?? 0 }, { onConflict: "product_id" });
+
   // Las fotos que se sacaron de la galería se borran del bucket para no
   // acumular archivos huérfanos. Las URLs externas no se tocan.
   const quitadas = fotosAnteriores
@@ -124,6 +144,8 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
 
   // El producto ya quedó guardado: si falla el link, se avisa en su página en
   // vez de volver al formulario (reenviarlo duplicaría un alta nueva).
+  if (errorCosto) redirect(`/admin/productos/${guardado.id}?costo=error`);
+
   const origenOk = await guardarOrigen(supabase, guardado.id, sourceUrl, formData, !id);
   if (!origenOk) redirect(`/admin/productos/${guardado.id}?origen=error`);
 
@@ -198,6 +220,23 @@ export async function bulkUpdateProducts(ids: string[], action: BulkAction, valu
 
   if (error) return { error: "No se pudieron actualizar los productos." };
 
+  if (action === "precio" || action === "consultar") await recalcularMayoristas(supabase, ids);
   revalidarCatalogo();
   return { count: count ?? ids.length };
+}
+
+/** Tras cambiar precios en masa, recalcula el mayorista de los que no lo tienen puesto a mano. */
+async function recalcularMayoristas(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[]) {
+  const { data } = await supabase
+    .from("products")
+    .select("id, price, product_costs(cost)")
+    .in("id", ids)
+    .eq("wholesale_price_manual", false);
+  for (const producto of data ?? []) {
+    const price = producto.price === null ? null : Number(producto.price);
+    await supabase
+      .from("products")
+      .update({ wholesale_price: mayoristaCalculado(price, costoEmbebido(producto.product_costs) ?? 0) })
+      .eq("id", producto.id);
+  }
 }

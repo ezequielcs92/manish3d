@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
-// El catálogo mayorista vive en juegos.manish3d.com (en local, juegos.localhost).
+// El catálogo mayorista vive en mayoristas.manish3d.com (en local, mayoristas.localhost).
 const WHOLESALE_PATH = "/mayoristas";
 
 function isWholesaleHost(host: string | null) {
-  return Boolean(host?.startsWith("juegos."));
+  return Boolean(host?.startsWith("mayoristas."));
 }
 
 export async function proxy(request: NextRequest) {

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { OrderBuilder } from "@/components/mayoristas/order-builder";
-import { money, normalizeTiers, type WholesaleProduct } from "@/lib/mayoristas/catalog";
+import { money, wholesaleCategories, type WholesaleProduct } from "@/lib/mayoristas/catalog";
 import { createClient } from "@/lib/supabase/server";
 
 // Precios y productos cambian desde el panel: siempre se lee lo último.
@@ -9,19 +9,29 @@ export const dynamic = "force-dynamic";
 export default async function MayoristasPage() {
   const supabase = await createClient();
   const [{ data: rows }, { data: settings }] = await Promise.all([
+    // Todos los productos visibles de la tienda, con su precio mayorista.
     supabase
-      .from("wholesale_products")
-      .select("id, name, description, category, images, price_tiers, active, sort_order")
+      .from("products")
+      .select("id, name, description, line, images, wholesale_price")
       .eq("active", true)
-      .order("sort_order", { ascending: true })
-      .order("name", { ascending: true }),
+      .not("wholesale_price", "is", null)
+      .order("created_at", { ascending: false }),
     supabase.from("wholesale_settings").select("min_order_total, conditions").eq("id", 1).maybeSingle(),
   ]);
 
-  // Un producto sin escalas válidas no se puede pedir: no se muestra.
+  const lineas = new Set(wholesaleCategories.map((category) => category.slug));
   const products: WholesaleProduct[] = (rows ?? [])
-    .map((row) => ({ ...row, images: row.images ?? [], price_tiers: normalizeTiers(row.price_tiers) }))
-    .filter((product) => product.price_tiers.length);
+    .filter((row) => lineas.has(row.line))
+    .map((row, index) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      category: row.line,
+      images: row.images ?? [],
+      price_tiers: [{ min: 1, price: Number(row.wholesale_price) }],
+      active: true,
+      sort_order: index,
+    }));
   const minOrder = Number(settings?.min_order_total ?? 0);
 
   return (
@@ -45,15 +55,15 @@ export default async function MayoristasPage() {
         <div className="relative mx-auto max-w-[90rem] px-4 py-12 sm:px-6 lg:px-10 lg:py-16">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#a772ca]">Catálogo mayorista</p>
           <h1 className="mt-3 max-w-3xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl">
-            Accesorios para tiendas de juegos de mesa, rol y TCG
+            Productos impresos en 3D para tu negocio
           </h1>
           <p className="mt-4 max-w-2xl text-[#b8b5bd]">
-            Torres y bandejas de dados, portacartas, insertos y más, impresos en 3D por nosotros. Armá tu pedido acá y
-            mandalo por WhatsApp: te confirmamos stock, plazos y forma de pago.
+            Todo el catálogo de Manish 3D a precio mayorista, fabricado por nosotros. Armá tu pedido acá y mandalo
+            por WhatsApp: te confirmamos stock, plazos y forma de pago.
           </p>
           <ul className="mt-6 flex flex-wrap gap-2 text-sm font-semibold">
             <li className="rounded-full border border-white/15 px-4 py-2">Fabricación propia</li>
-            <li className="rounded-full border border-white/15 px-4 py-2">Mejor precio a más unidades</li>
+            <li className="rounded-full border border-white/15 px-4 py-2">Precio mayorista en todo el catálogo</li>
             {minOrder > 0 ? (
               <li className="rounded-full border border-[#a772ca]/40 bg-[#6f2fa3]/15 px-4 py-2 text-[#d4b3ea]">
                 Pedido mínimo {money(minOrder)}

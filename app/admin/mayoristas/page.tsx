@@ -1,9 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { IconPlus } from "@/components/admin/icons";
 import { WholesaleSettingsForm } from "@/components/admin/wholesale-settings-form";
-import { toggleWholesaleActive } from "@/lib/admin/wholesale-actions";
-import { categoryLabel, money, normalizeTiers, wholesaleUrl } from "@/lib/mayoristas/catalog";
+import { categoryLabel, money, wholesaleCategories, wholesaleUrl } from "@/lib/mayoristas/catalog";
 import { createClient } from "@/lib/supabase/server";
 
 const tarjeta = "rounded-3xl border border-[#441a66]/8 bg-white p-7 shadow-[0_10px_30px_rgba(16,9,27,0.05)]";
@@ -13,16 +11,18 @@ export default async function MayoristasAdminPage({ searchParams }: { searchPara
   const supabase = await createClient();
   const [{ data: rows }, { data: settings }] = await Promise.all([
     supabase
-      .from("wholesale_products")
-      .select("id, name, category, images, price_tiers, active, sort_order")
-      .order("sort_order", { ascending: true })
+      .from("products")
+      .select("id, name, line, images, price, wholesale_price, wholesale_price_manual")
+      .eq("active", true)
       .order("name", { ascending: true }),
     supabase.from("wholesale_settings").select("min_order_total, conditions").eq("id", 1).maybeSingle(),
   ]);
 
-  const products = (rows ?? []).map((row) => ({ ...row, price_tiers: normalizeTiers(row.price_tiers) }));
-  const publicados = products.filter((product) => product.active).length;
-  const sinPrecio = products.filter((product) => !product.price_tiers.length).length;
+  // Lo mismo que ve el catálogo: los visibles de la tienda, sin las líneas de otros sitios.
+  const lineas = new Set(wholesaleCategories.map((category) => category.slug));
+  const products = (rows ?? []).filter((row) => lineas.has(row.line));
+  const publicados = products.filter((product) => product.wholesale_price !== null).length;
+  const sinPrecio = products.length - publicados;
 
   return (
     <div className="space-y-8">
@@ -31,18 +31,12 @@ export default async function MayoristasAdminPage({ searchParams }: { searchPara
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#8a62ab]">Catálogo mayorista</p>
           <h1 className="mt-1 text-4xl font-black tracking-tight text-[#10091b]">Mayoristas</h1>
           <p className="mt-2 text-sm text-[#6b6472]">
-            Para tiendas de juegos de mesa, rol y TCG. Se comparte solo por link:{" "}
+            Todos los productos visibles de la tienda, con su precio mayorista. Se comparte solo por link:{" "}
             <a href={wholesaleUrl} target="_blank" rel="noreferrer" className="font-bold text-[#6f2fa3]">
               {wholesaleUrl.replace("https://", "")}
             </a>
           </p>
         </div>
-        <Link
-          href="/admin/mayoristas/nuevo"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6f2fa3] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_30px_rgba(111,47,163,0.3)] transition hover:bg-[#8544b5]"
-        >
-          <IconPlus className="size-4" /> Agregar producto
-        </Link>
       </header>
 
       {guardado ? (
@@ -55,7 +49,7 @@ export default async function MayoristasAdminPage({ searchParams }: { searchPara
             <h2 className="text-xl font-black text-[#10091b]">Productos</h2>
             <p className="text-sm text-[#6b6472]">
               {publicados} publicado{publicados === 1 ? "" : "s"}
-              {sinPrecio ? ` · ${sinPrecio} sin precio` : ""}
+              {sinPrecio ? ` · ${sinPrecio} sin precio mayorista (a consultar)` : ""}
             </p>
           </div>
 
@@ -65,8 +59,8 @@ export default async function MayoristasAdminPage({ searchParams }: { searchPara
                 <thead>
                   <tr className="border-b border-[#441a66]/8 text-left text-xs font-bold uppercase tracking-wider text-[#8b8490]">
                     <th className="pb-3">Producto</th>
-                    <th className="pb-3">Precios</th>
-                    <th className="pb-3">Estado</th>
+                    <th className="pb-3 text-right">Precio final</th>
+                    <th className="pb-3 text-right">Mayorista</th>
                     <th className="pb-3" />
                   </tr>
                 </thead>
@@ -82,40 +76,27 @@ export default async function MayoristasAdminPage({ searchParams }: { searchPara
                           </div>
                           <div>
                             <p className="font-bold">{product.name}</p>
-                            <p className="text-xs text-[#6b6472]">{categoryLabel(product.category)}</p>
+                            <p className="text-xs text-[#6b6472]">{categoryLabel(product.line)}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 text-[#4d4654]">
-                        {product.price_tiers.length ? (
-                          product.price_tiers.map((tier) => (
-                            <span key={tier.min} className="block tabular-nums">
-                              {tier.min}+ u. · {money(tier.price)}
-                            </span>
-                          ))
-                        ) : (
+                      <td className="py-3 text-right tabular-nums text-[#4d4654]">
+                        {product.price === null ? "A consultar" : money(Number(product.price))}
+                      </td>
+                      <td className="py-3 text-right tabular-nums">
+                        {product.wholesale_price === null ? (
                           <span className="font-semibold text-amber-700">Sin precio</span>
+                        ) : (
+                          <>
+                            <span className="font-bold text-[#441a66]">{money(Number(product.wholesale_price))}</span>
+                            {product.wholesale_price_manual ? (
+                              <span className="block text-xs text-[#6b6472]">A mano</span>
+                            ) : null}
+                          </>
                         )}
                       </td>
-                      <td className="py-3">
-                        <form action={toggleWholesaleActive}>
-                          <input type="hidden" name="id" value={product.id} />
-                          <input type="hidden" name="active" value={String(!product.active)} />
-                          <button
-                            disabled={!product.active && !product.price_tiers.length}
-                            title={!product.active && !product.price_tiers.length ? "Cargale precio para publicarlo" : undefined}
-                            className={`rounded-full px-3 py-1 text-xs font-bold ring-1 transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                              product.active
-                                ? "bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100"
-                                : "bg-zinc-100 text-zinc-600 ring-zinc-200 hover:bg-zinc-200"
-                            }`}
-                          >
-                            {product.active ? "Publicado" : "Oculto"}
-                          </button>
-                        </form>
-                      </td>
                       <td className="py-3 text-right">
-                        <Link href={`/admin/mayoristas/${product.id}`} className="font-bold text-[#6f2fa3]">
+                        <Link href={`/admin/productos/${product.id}`} className="font-bold text-[#6f2fa3]">
                           Editar
                         </Link>
                       </td>
@@ -124,7 +105,7 @@ export default async function MayoristasAdminPage({ searchParams }: { searchPara
                 </tbody>
               </table>
             ) : (
-              <p className="rounded-2xl bg-[#faf8fc] p-8 text-center text-sm text-[#6b6472]">Todavía no hay productos mayoristas.</p>
+              <p className="rounded-2xl bg-[#faf8fc] p-8 text-center text-sm text-[#6b6472]">No hay productos visibles en la tienda.</p>
             )}
           </div>
         </section>

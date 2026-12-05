@@ -1,5 +1,7 @@
+import { externalLines, productLines, type ProductLine } from "@/lib/store/lines";
+
 /** Dirección pública del catálogo; se comparte solo por link. */
-export const wholesaleUrl = "https://juegos.manish3d.com";
+export const wholesaleUrl = "https://mayoristas.manish3d.com";
 
 export type PriceTier = { min: number; price: number };
 
@@ -14,16 +16,16 @@ export type WholesaleProduct = {
   sort_order: number;
 };
 
-export const wholesaleCategories = [
-  { slug: "dados", label: "Dados" },
-  { slug: "cartas", label: "Cartas y TCG" },
-  { slug: "rol", label: "Rol" },
-  { slug: "mesa", label: "Juegos de mesa" },
-  { slug: "otros", label: "Otros" },
-] as const;
+/**
+ * El catálogo mayorista muestra todos los productos de la tienda: se agrupa por
+ * línea. Las líneas que viven en otro sitio (Lúdica) no entran.
+ */
+export const wholesaleCategories = productLines
+  .filter((line) => !externalLines[line.slug as ProductLine])
+  .map((line) => ({ slug: line.slug, label: line.nav }));
 
 export function categoryLabel(slug: string) {
-  return wholesaleCategories.find((category) => category.slug === slug)?.label ?? "Otros";
+  return wholesaleCategories.find((category) => category.slug === slug)?.label ?? "";
 }
 
 export function isWholesaleCategory(value: string) {

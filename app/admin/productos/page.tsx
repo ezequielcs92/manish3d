@@ -2,6 +2,7 @@ import Link from "next/link";
 import { IconPlus } from "@/components/admin/icons";
 import type { AdminProduct } from "@/components/admin/product-form";
 import { ProductsTable } from "@/components/admin/products-table";
+import { costoEmbebido } from "@/lib/admin/product-cost";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function ProductosPage({
@@ -13,13 +14,13 @@ export default async function ProductosPage({
   const supabase = await createClient();
   const { data } = await supabase
     .from("products")
-    .select("id, name, slug, line, extra_lines, description, price, cost, stock, weight_grams, images, active")
+    .select("id, name, slug, line, extra_lines, description, price, stock, weight_grams, images, active, product_costs(cost)")
     .order("created_at", { ascending: false });
 
-  const products: AdminProduct[] = (data ?? []).map((product) => ({
+  const products: AdminProduct[] = (data ?? []).map(({ product_costs, ...product }) => ({
     ...product,
     price: product.price === null ? null : Number(product.price),
-    cost: product.cost === null ? null : Number(product.cost),
+    cost: costoEmbebido(product_costs),
   }));
 
   return (

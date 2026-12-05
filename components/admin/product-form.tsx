@@ -7,6 +7,7 @@ import { slugify } from "@/lib/admin/slug";
 import { formatDuration } from "@/lib/makerworld/import";
 import { productLines } from "@/lib/store/lines";
 import { PhotoGallery } from "./photo-gallery";
+import { WholesalePriceHint } from "./wholesale-price-hint";
 
 export type AdminProduct = {
   id: string;
@@ -21,6 +22,8 @@ export type AdminProduct = {
   weight_grams: number | null;
   images: string[] | null;
   active: boolean;
+  wholesale_price?: number | null;
+  wholesale_price_manual?: boolean;
 };
 
 const campo =
@@ -62,6 +65,12 @@ export function ProductForm({
   const [line, setLine] = useState(base?.line ?? productLines[0].slug);
   const [consultar, setConsultar] = useState(product ? product.price === null : false);
   const [subiendo, setSubiendo] = useState(false);
+  // Solo para calcular el precio mayorista en vivo: los campos siguen sin controlar.
+  const [precio, setPrecio] = useState(Number(base?.price ?? 0));
+  const [costo, setCosto] = useState(Number(base?.cost ?? 0));
+  const [mayoristaManual, setMayoristaManual] = useState(
+    base?.wholesale_price_manual && base.wholesale_price ? String(base.wholesale_price) : "",
+  );
 
   const slugFinal = slugManual ? slug : slugify(name);
 
@@ -179,6 +188,7 @@ export function ProductForm({
                     step="0.01"
                     required
                     defaultValue={base?.price ?? ""}
+                    onChange={(e) => setPrecio(Number(e.target.value))}
                     className={campo}
                   />
                 </div>
@@ -187,8 +197,18 @@ export function ProductForm({
                 <label htmlFor="cost" className={etiqueta}>
                   Costo ($)
                 </label>
-                <input id="cost" name="cost" type="number" min="0" step="0.01" defaultValue={base?.cost ?? ""} className={campo} />
+                <input
+                  id="cost"
+                  name="cost"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={base?.cost ?? ""}
+                  onChange={(e) => setCosto(Number(e.target.value))}
+                  className={campo}
+                />
               </div>
+
               <div>
                 <label htmlFor="stock" className={etiqueta}>
                   Stock
@@ -218,6 +238,45 @@ export function ProductForm({
                   defaultValue={base?.weight_grams ?? ""}
                   className={campo}
                 />
+              </div>
+            </div>
+          </section>
+
+          <section className={tarjeta}>
+            <h2 className="text-lg font-black">Precio mayorista</h2>
+            <p className="mt-1 text-xs text-[#6b6472]">
+              Todos los productos visibles se muestran en mayoristas.manish3d.com con este precio. El precio final es el
+              sugerido de venta al público.
+            </p>
+            <div className="mt-5 space-y-5">
+              {!consultar && precio > 0 && !mayoristaManual ? (
+                <WholesalePriceHint finalPrice={precio} cost={costo} />
+              ) : null}
+              {consultar && !mayoristaManual ? (
+                <p className="rounded-xl bg-[#f1ebf6] px-4 py-3 text-sm text-[#6f2fa3]">
+                  Sin precio final no se calcula: si lo querés en mayoristas, poné el precio a mano.
+                </p>
+              ) : null}
+              <div className="sm:max-w-xs">
+                <label htmlFor="wholesale_price" className={etiqueta}>
+                  Precio mayorista a mano ($)
+                </label>
+                <input
+                  id="wholesale_price"
+                  name="wholesale_price"
+                  type="number"
+                  min="1"
+                  step="0.01"
+                  placeholder="Vacío: se calcula solo"
+                  value={mayoristaManual}
+                  onChange={(e) => setMayoristaManual(e.target.value)}
+                  className={campo}
+                />
+                <p className="mt-1.5 text-xs text-[#6b6472]">
+                  {mayoristaManual
+                    ? "Queda fijo aunque cambies el precio final. Borralo para volver al calculado."
+                    : "Se recalcula cada vez que guardás con otro precio final."}
+                </p>
               </div>
             </div>
           </section>
