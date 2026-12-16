@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics/track";
 import type { StoreProduct } from "@/lib/store/types";
 
 const CART_KEY = "manish3d.cart.v1";
@@ -21,6 +22,7 @@ export function AddToCartButton({ product }: { product: StoreProduct & { price: 
 
     window.localStorage.setItem(CART_KEY, JSON.stringify(nextItems));
     window.dispatchEvent(new Event("manish3d-cart-updated"));
+    track("add_to_cart", product.slug);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1400);
   }

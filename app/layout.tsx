@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
+import { Suspense } from "react";
+import { Tracker } from "@/components/analytics/tracker";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -25,7 +27,11 @@ export default function RootLayout({
       lang="es-AR"
       className={`${poppins.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">{children}
+        <Suspense fallback={null}>
+          <Tracker />
+        </Suspense>
+      </body>
     </html>
   );
 }

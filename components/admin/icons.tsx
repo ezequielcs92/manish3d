@@ -107,3 +107,4 @@ export const IconLogout = icon(
     <path d="m16 17 5-5-5-5M21 12H9" />
   </>,
 );
+export const IconChart = icon(<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />);

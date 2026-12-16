@@ -51,6 +51,12 @@ export default function PrivacidadPage() {
               </Link>
               .
             </>,
+            <>
+              <strong className="text-white">Estadísticas de uso, anónimas:</strong> qué páginas y productos se ven, si
+              se agregó algo al carrito o se abrió WhatsApp, desde qué sitio se llegó y si fue en celular o
+              computadora. Se identifican con un número al azar guardado en tu navegador: no incluyen tu nombre, email,
+              teléfono ni dirección IP, y no las compartimos.
+            </>,
           ]}
         />
         <p>
@@ -59,8 +65,10 @@ export default function PrivacidadPage() {
           para vincularlo con tu pedido.
         </p>
         <p>
-          Este sitio no tiene cookies de analítica, de publicidad ni de terceros que te sigan entre sitios. No armamos
-          perfiles ni vendemos datos a nadie.
+          Las estadísticas propias son anónimas y no vendemos datos a nadie.
+          {process.env.NEXT_PUBLIC_GA_ID
+            ? " También usamos Google Analytics, que guarda cookies y procesa datos de navegación en servidores de Google."
+            : " No usamos cookies de terceros."}
         </p>
       </LegalSection>
 

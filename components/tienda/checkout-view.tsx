@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { track } from "@/lib/analytics/track";
 import { money } from "@/lib/format";
 import type { CartItem } from "@/lib/store/types";
 
@@ -72,6 +73,7 @@ export function CheckoutView({ defaults = {} }: { defaults?: CheckoutDefaults })
       return;
     }
 
+    track("order_created");
     window.localStorage.removeItem(CART_KEY);
     window.location.assign(result.initPoint ?? `/pedido/${result.orderId}`);
   }

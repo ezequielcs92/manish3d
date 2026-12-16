@@ -25,6 +25,7 @@ export function BuyOrAsk({ product }: { product: StoreProduct }) {
   return (
     <a
       href={href}
+      data-product-slug={product.slug}
       target="_blank"
       rel="noopener noreferrer"
       className="shine-hover block w-full rounded-lg border border-[#8a62ab] bg-[#6f2fa3]/15 px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#6f2fa3]/30"
