@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { sendOrderEmail } from "@/lib/notify/order-email";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -169,6 +170,8 @@ export async function POST(request: Request) {
         description: descripcion,
         order_id: orderId,
       });
+      // Junto con el alta del ingreso: así se avisa una sola vez por pago.
+      await sendOrderEmail(supabase, orderId);
     }
   }
 
